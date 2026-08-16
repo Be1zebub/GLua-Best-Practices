@@ -1,0 +1,4 @@
+column_width = 120
+indent_type = "Tabs"
+quote_style = "ForceDouble"
+collapse_simple_statement = "ConditionalOnly"

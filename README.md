@@ -1,777 +1,1249 @@
-# CFC Glua Style Guidelines
+# GLua Best Practices
 
 A set of guidelines to help keep your GLua code Clean and Cool 😎
 
+> This project is a fork of [CFC-Servers/cfc_glua_style_guidelines](https://github.com/CFC-Servers/cfc_glua_style_guidelines). It improves the guidelines and ships an **AI skill** — the most effective way to give an agent access to a style guide: the skill's `name` and `description` are always injected into the agent's context, and the agent loads the full rules on its own the moment they become relevant. Some practices are adapted from the [GmodStore script submission guidelines](https://www.gmodstore.com/help/script-submissions).
+
 ---
 
-:construction_worker: For CFC Members and Contributors
+Feel free to use these guidelines as you see fit! The most important principle is **consistency** — if you choose to follow or ignore certain rules, do so **consistently** throughout your code. 👍
 
-Please adhere to these rules in our repositories. Your PR will be automatically blocked if it does not meet the style guidelines.
+---
 
-:cowboy_hat_face: For Non-CFC Members
+# For AI Agents
 
-Feel free to use these guidelines as you see fit! We believe they help maintain and share code effectively.
+This repository ships a **SKILL** for AI coding agents (OpenCode, Claude Code, Codex). It makes the guidelines visible to agents in every project: the skill's `name` and `description` are always provided to the agent, while the full rules are loaded on demand when the agent decides they are relevant.
 
-If you disagree with some guidelines, that's okay! The most important principle is **consistency**. If you choose to follow or ignore certain rules, ensure you do so **consistently** throughout your code. 👍
+The skill lives in [`skills/glua-style/`](skills/glua-style/SKILL.md) and contains:
+
+- `SKILL.md` — the rules themselves, in an imperative, agent-friendly format, with a self-check checklist
+- `references/style-rules.lua` — a compact rule summary in code form
+- `references/example-good.lua` / `references/example-bad.lua` — full example files showing the guidelines in practice
+
+Code produced with this skill structurally passes the [GmodStore AI Usage Policy](https://www.gmodstore.com/help/script-submissions/topics/ai-usage-policy): it requires structure, consistent naming and proper file separation in AI-generated products — exactly what the skill enforces, instead of raw flat-dump output.
+
+## Install
+
+Copy the `skills/glua-style/` folder into your agent's skills directory:
+
+- **OpenCode** (user-wide): `~/.config/opencode/skills/`
+- **OpenCode** (per project): `.opencode/skills/`
+- **Claude Code** (user-wide): `~/.claude/skills/`
+- **Claude Code** (per project): `.claude/skills/`
+
+```bash
+cp -r skills/glua-style ~/.config/opencode/skills/
+```
+
+Or you can just send repo url to url agent & let him install xd
+
+After installing, ask your agent to write some GLua code — it should automatically load the `glua-style` skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: _"Load the glua-style skill and apply its rules."_
 
 ---
 
 # Glossary
- - [**Tooling**](#tooling)
-   - [GLuaLint](#glualint)
 
- - [**Spacing**](#spacing)
-   - [Around operators](#spaces-around-operators)
-   - [Inside parenthesis](#spaces-inside-parentheses-and-curly-braces-if-they-contain-content)
-   - [After commas](#spaces-after-commas)
-   - [Indentation](#indentation-should-be-done-with-4-spaces)
-   - [Inside square brackets](#no-spaces-inside-square-brackets)
-   - [Comments](#single-space-after-comment-operators-and-before-if-not-at-start-of-line)
+- [**Tooling**](#tooling)
+  - [GLuaLint](#glualint)
 
- - [**Newlines**](#newlines)
-   - [Limits](#never-have-more-than-2-newlines)
-   - [Top-level blocks](#top-level-blocks-should-have-either-1-or-2-newlines-between-them)
-   - [Nested blocks](#non-top-level-blockslines-should-never-have-more-than-1-newline-between-them)
-   - [Returns](#returns-should-have-one-newline-before-them-unless-the-codeblock-is-only-one-line)
-   - [Chunking](#code-should-be-split-into-managable-chunks-using-a-single-new-line)
+- [**Spacing**](#spacing)
+  - [Around operators](#spaces-around-operators)
+  - [Inside parenthesis](#no-spaces-inside-parentheses-and-curly-braces)
+  - [After commas](#spaces-after-commas)
+  - [Indentation](#indentation-should-be-done-with-tabs)
+  - [Inside square brackets](#no-spaces-inside-square-brackets)
+  - [Comments](#single-space-after-comment-operators-and-before-if-not-at-start-of-line)
 
- - [**GLua**](#gmod-lua-additions)
-   - [GMod Operators](#do-not-use-gmod-operators------)
-   - [GMod Comments](#do-not-use-gmod-style-comments----and--)
-   - [Continue](#the-use-of-continue-should-be-avoided-if-possible)
+- [**Newlines**](#newlines)
+  - [Limits](#never-have-more-than-2-newlines)
+  - [Top-level blocks](#top-level-blocks-should-be-separated-by-one-newline)
+  - [Nested blocks](#non-top-level-blockslines-should-never-have-more-than-1-newline-between-them)
+  - [Returns](#returns-should-have-one-newline-before-them-unless-the-codeblock-is-only-one-line)
+  - [Chunking](#code-should-be-split-into-managable-chunks-using-a-single-new-line)
 
- - [**Naming**](#naming-conventions)
-   - [Local variables and functions](#local-variables-and-functions-should-always-be-written-in-camelcase)
-   - [Constants](#constants-should-be-written-in-screaming_snake)
-   - [Globals](#global-variables-should-be-written-in-pascalcase)
-   - [Table keys](#table-keys)
-   - [Throwaway variable](#use-_-as-a-variable-to-throwaway-values-that-will-not-be-used)
-   - [Hooks](#hook-naming)
+- [**GLua**](#gmod-lua-additions)
+  - [GMod Operators](#do-not-use-gmod-operators------)
+  - [GMod Comments](#do-not-use-gmod-style-comments----and--)
+  - [Continue](#the-use-of-continue-is-fine)
+  - [Hook return semantics](#hook-return-semantics)
 
- - [**General**](#general)
-   - [Quotations](#quotations)
-   - [Parentheses](#do-not-use-redundant-parenthesis)
-   - [Multiline Tables](#multiline-tables)
-   - [Multiline Function calls](#multiline-function-calls)
-   - [Magic numbers](#magic-numbers-should-be-pulled-out-into-meaningful-variables)
-   - [Complex expressions](#complex-expressions-should-be-written-on-multiple-lines-with-meaningful-variable-names)
-   - [Semicolons](#never-use-semicolons)
-   - [Constants](#make-use-of-existing-constants-where-possible)
-   - [Long Conditions](#unnecessarily-long-conditions-should-be-avoided)
-   - [Line length](#lines-should-be-around-110-characters-long-at-the-most)
+- [**File Structure and Realms**](#file-structure-and-realms)
+  - [Load files in the right realm](#load-files-in-the-right-realm)
+  - [One autorun file per addon](#one-autorun-file-per-addon)
+  - [Protect server code](#protect-server-code)
+  - [Keep shared code thin](#keep-shared-code-thin)
+  - [Register net messages on the server, once](#register-net-messages-on-the-server-once)
+  - [Networking practices](#networking-practices)
 
- - [**Numbers**](#numbers)
- 
- - [**Comments**](#comments)
-   - [Useless Comments](#do-not-add-useless-comments)
- - [**General Practices**](#general-practices)
-   - [Unnecessary `IsValid`](#avoid-unnecessary-isvalidisvalid-checks)
+- [**Naming**](#naming-conventions)
+  - [Local variables and functions](#local-variables-and-functions-should-always-be-written-in-camelcase)
+  - [Constants](#constants-should-be-written-in-screaming_snake)
+  - [Globals](#global-variables-should-be-written-in-pascalcase)
+  - [Table keys](#table-keys)
+  - [Methods](#methods-for-objects-should-be-written-in-pascalcase)
+  - [Throwaway variable](#use-_-as-a-variable-to-throwaway-values-that-will-not-be-used)
+  - [Hooks](#hook-naming)
+
+- [**General**](#general)
+  - [Quotations](#quotations)
+  - [Parentheses](#do-not-use-redundant-parenthesis)
+  - [Multiline Tables](#multiline-tables)
+  - [Multiline Function calls](#multiline-function-calls)
+  - [Magic numbers](#magic-numbers-should-be-pulled-out-into-meaningful-variables)
+  - [Complex expressions](#complex-expressions-should-be-written-on-multiple-lines-with-meaningful-variable-names)
+  - [Lua patterns](#write-complex-lua-patterns-on-multiple-lines)
+  - [Semicolons](#never-use-semicolons)
+  - [Constants](#make-use-of-existing-constants-where-possible)
+  - [Long Conditions](#unnecessarily-long-conditions-should-be-avoided)
+  - [Line length](#lines-should-be-around-110-characters-long-at-the-most)
+  - [Explicit comparisons](#prefer-explicit-comparisons-over-not)
+  - [Return early](#return-early-from-functions)
+
+- [**Numbers**](#numbers)
+
+- [**Comments**](#comments)
+  - [Useless Comments](#do-not-add-useless-comments)
+- [**General Practices**](#general-practices)
+  - [Unnecessary `IsValid`](#avoid-unnecessary-isvalidisvalid-checks)
+  - [Print varargs](#use-varargs-when-calling-print-with-multiple-values)
+  - [Unnecessary `tostring`](#avoid-using-tostring-on-numbers-when-concatenating)
+  - [Globals](#use-globals-deliberately)
+  - [Require](#require-only-what-you-need)
+  - [Nesting depth](#keep-nesting-depth-under-control)
+  - [Stable APIs](#prefer-stable-apis-over-experimental-ones)
+  - [Localize hot globals](#localize-hot-globals-in-performance-critical-code)
+  - [Cache objects](#cache-objects-dont-construct-them-per-frame)
+  - [Distance checks](#distance--and-visibility-check-world-drawing)
+  - [Iterator](#choose-the-right-iterator)
+  - [Table caps](#cap-tables-that-grow-with-unbounded-input)
+  - [Code safety](#code-safety)
+  - [UI scaling](#scale-ui-dont-hardcode-sizes)
+  - [Borrowed code](#credit-borrowed-code)
 
 ---
 
 # Tooling
+
 ## GLuaLint
+
 Use GLuaLint (GLuaFixer) as your linter. There are plugins available for most major editors.
 
-GLuaFixer: https://github.com/FPtje/GLuaFixer
+GLuaFixer: <https://github.com/FPtje/GLuaFixer>
 
-Use CFC's GLuaFixer config, found here: https://cfc.gg/configs/gluafixer/glualint.json
+Use the GLuaFixer config from this repository: [`glualint.json`](glualint.json)
+
+## StyLua
+
+Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — these guidelines match its defaults (tabs, double quotes, no inner spacing). The config lives in [`stylua.toml`](stylua.toml) at the root of this repository.
 
 ---
 
-#  Spacing
+# Spacing
+
 ## Spaces around operators
 
-  **Good**
-  ```lua
-  local x = a * b + c
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  local x = a* b+c
-  ```
-## Spaces inside parentheses and curly braces if they contain content
+```lua
+local x = a * b + c
+```
 
-  **Good**
-  ```lua
-  local x = ( 3 * myFunc() ) + 5
-  local data = { 5, {} }
-  ```
+**Bad**
 
-  **Bad**
-  ```lua
-  local x = (3 * myFunc( )) + 5
-  local data = {5, { }}
-  ```
+```lua
+local x = a* b+c
+```
+
+## No spaces inside parentheses and curly braces
+
+### The compact style (`f(x)`, `{5, {}}`) matches modern formatters (e.g. StyLua). The spaced style (`f( x )`) is a legacy convention that bloats the code and breaks with autoformatters
+
+**Good**
+
+```lua
+local x = (3 * myFunc()) + 5
+local data = {5, {}}
+```
+
+**Bad**
+
+```lua
+local x = ( 3 * myFunc() ) + 5
+local data = { 5, {} }
+```
+
 ## Spaces after commas
 
-  **Good**
-  ```lua
-  myFunc( 10, { 3, 5 } )
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  myFunc( 10,{ 3,5 } )
-  ```
-## Indentation should be done with 4 spaces
+```lua
+myFunc(10, {3, 5})
+```
 
-  **Good**
-  ```lua
-  if cond then
-      myFunc()
-  end
-  ```
+**Bad**
 
-  **Bad**
-  ```lua
-  if cond then
-    myFunc()
-  end
-  ```
+```lua
+myFunc(10,{3,5})
+```
+
+## Indentation should be done with tabs
+
+### Tabs are the default of modern formatters (e.g. StyLua) and let every developer set their own tab width. Use a 4-space tab stop. You may add an extra indentation level to visually group code between paired calls (e.g. `cam_Start3D`/`cam_End3D`, `render.PushRenderTarget`/`render.PopRenderTarget`)
+
+**Good**
+
+```lua
+if cond then
+ myFunc()
+end
+```
+
+**Bad**
+
+```lua
+if cond then
+  myFunc()
+end
+```
+
 ## No spaces inside square brackets
 
-  **Good**
-  ```lua
-  local val = tab[5] + tab[3]
-  local val2 = tab[5 * 3]
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  local val = tab[ 5 ] + tab[ 3 ]
-  local val2 = tab[ 5 * 3 ]
-  ```
+```lua
+local val = tab[5] + tab[3]
+local val2 = tab[5 * 3]
+```
+
+**Bad**
+
+```lua
+local val = tab[ 5 ] + tab[ 3 ]
+local val2 = tab[ 5 * 3 ]
+```
+
 ## Single space after comment operators and before if not at start of line
 
-  **Good**
-  ```lua
-  -- This is a good comment
-  local a = 3 -- This is also good
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  --This comment doesn't have a space before it
-  local a = 3-- This comment starts too close to the 3
-  ```
+```lua
+-- This is a good comment
+local a = 3 -- This is also good
+```
+
+**Bad**
+
+```lua
+--This comment doesn't have a space before it
+local a = 3-- This comment starts too close to the 3
+```
 
 ---
 
 # Newlines
+
 ## Never have more than 2 newlines
 
-  **Good**
-  ```lua
-  local config = GM.Config
+**Good**
+
+```lua
+local config = GM.Config
 
 
-  function GM:Think()
-      -- do thing
-  end
-  ```
+function GM:Think()
+ -- do thing
+end
+```
 
-  **Bad**
-  ```lua
-  local config = GM.Config
+**Bad**
 
-
-
-  function GM:Think()
-      -- do thing
-  end
-  ```
-## Top level blocks should have either 1 or 2 newlines between them
-
-  **Good**
-  ```lua
-  local config = GM.Config
+```lua
+local config = GM.Config
 
 
-  function GM:Think()
-      -- do thing
-  end
-  ```
 
-  **Bad**
-  ```lua
-  local config = GM.Config
-  function GM:Think()
-      -- do thing
-  end
-  ```
+function GM:Think()
+ -- do thing
+end
+```
+
+## Top level blocks should be separated by one newline
+
+### Use section header comments (`-- Section name --`) to visually group related blocks instead of adding extra newlines
+
+**Good**
+
+```lua
+-- Config
+local config = GM.Config
+
+-- Think
+function GM:Think()
+ -- do thing
+end
+```
+
+**Bad, no visual separation between unrelated groups**
+
+```lua
+local config = GM.Config
+function GM:Think()
+ -- do thing
+end
+```
+
 ## Non top level blocks/lines should never have more than 1 newline between them
 
-  **Good**
-  ```lua
-  function test()
-      local a = 3
+**Good**
 
-      print( a )
-  end
-  ```
+```lua
+function test()
+ local a = 3
 
-  **Bad**
-  ```lua
-  function test()
-      local a = 3
+ print(a)
+end
+```
+
+**Bad**
+
+```lua
+function test()
+ local a = 3
 
 
-      print( a )
-  end
-  ```
+ print(a)
+end
+```
+
 ## Returns should have one newline before them unless the codeblock is only one line
 
-  **Good**
-  ```lua
-  function test()
-      local a = 3
+**Good**
 
-      return a
-  end
+```lua
+function test()
+ local a = 3
 
-  function test2()
-      return 3
-  end
-  ```
+ return a
+end
 
-  **Bad**
-  ```lua
-  function test()
-      local a = 3
-      return a
-  end
-  ```
+function test2()
+ return 3
+end
+```
+
+**Bad**
+
+```lua
+function test()
+ local a = 3
+ return a
+end
+```
+
 ## Code should be split into managable chunks using a single new line
 
-  **Good**
-  ```lua
-  function CFCNotifications.resolveFilter( filter )
-      if type( filter ) == "Player" then
-          filter = { filter }
-      end
+**Good**
 
-      if type( filter ) == "table" then
-          filter = fWrap( filter )
-      end
+```lua
+function MyAddon.resolveFilter(filter)
+ if type(filter) == "Player" then
+  filter = {filter}
+ end
 
-      filter = filter or player.GetAll
-      local players = filter()
+ if type(filter) == "table" then
+  filter = fWrap(filter)
+ end
 
-      if type( players ) == "Player" then
-          players = { players }
-      end
+ filter = filter or player.GetAll
+ local players = filter()
 
-      if not players then players = player.GetAll() end
+ if type(players) == "Player" then
+  players = {players}
+ end
 
-      return players
-  end
-  ```
+ if not players then players = player.GetAll() end
 
-  **Bad, far too dense and difficult to read at a glance**
-  ```lua
-  function CFCNotifications.resolveFilter( filter )
-      if type( filter ) == "Player" then
-          filter = { filter }
-      end
-      if type( filter ) == "table" then
-          filter = fWrap( filter )
-      end
-      filter = filter or player.GetAll
-      local players = filter()
-      if type( players ) == "Player" then
-          players = { players }
-      end
-      if not players then players = player.GetAll() end
-      return players
-  end
-  ```
+ return players
+end
+```
+
+**Bad, far too dense and difficult to read at a glance**
+
+```lua
+function MyAddon.resolveFilter(filter)
+ if type(filter) == "Player" then
+  filter = {filter}
+ end
+ if type(filter) == "table" then
+  filter = fWrap(filter)
+ end
+ filter = filter or player.GetAll
+ local players = filter()
+ if type(players) == "Player" then
+  players = {players}
+ end
+ if not players then players = player.GetAll() end
+ return players
+end
+```
 
 ---
 
 # Gmod lua additions
+
 ## Do not use GMod operators ( `&&` `||` `!` `!=` )
 
-  **Good**
-  ```lua
-  if a ~= b and not b then end
-  ```
+**Good**
 
-  **Bad, Garry's operators aren't recognized by standard Lua highlighting**
-  ```lua
-  if a != b && !b then end
-  ```
+```lua
+if a ~= b and not b then end
+```
+
+**Bad, Garry's operators aren't recognized by standard Lua highlighting**
+
+```lua
+if a != b && !b then end
+```
+
 ## Do not use GMod style comments ( `/* */` and `//` )
 
-  **Good**
-  ```lua
-  --[[
-    This line does stuff
-  ]]
-  do( stuff ) -- Stuff being done
-  ```
+**Good**
 
-  **Bad, gmod comments aren't recognized by standard Lua highlighting**
-  ```lua
-  /*
-    This line does stuff
-  */
-  do( stuff ) // Stuff being done
-  ```
-## The use of continue should be avoided if possible
+```lua
+--[[
+This line does stuff
+]]
+do(stuff) -- Stuff being done
+```
 
-  **Good**
-  ```lua
-  for k, v in pairs( tab ) do
-      if IsValid( v ) then
-          v:Remove()
-      end
-  end
-  ```
+**Bad, gmod comments aren't recognized by standard Lua highlighting**
 
-  **Bad, garry's `continue` is a flawed implementation that [is prone to errors when used in repeat-until loops](https://wiki.facepunch.com/gmod/Specific_Operators)**
-  ```lua
-  for k, v in pairs( tab ) do
-      if not IsValid( v ) then continue end
-      v:Remove()
+```lua
+/*
+This line does stuff
+*/
+do(stuff) // Stuff being done
+```
+
+## The use of `continue` is fine
+
+GMod's `continue` is a convenient extension for simple one-line filters. Use it to flatten loop bodies.
+
+**Good**
+
+```lua
+for k, v in pairs(tab) do
+ if IsValid(v) == false then continue end
+ v:Remove()
+end
+```
+
+**Avoid, the nesting pyramid grows with every filter**
+
+```lua
+for k, v in pairs(tab) do
+ if IsValid(v) then
+  if v:IsReady() then
+   v:Remove()
   end
-  ```
-  
-  If your condition is more complicated, consider deferring the logic to another function
-  ```lua
-  local function processItem( item )
-      if not IsValid( item ) then return end
-      if not item:IsReady() then return end
-      
-      item:Process()
-  end
-  
-  for _, item in ipairs( tab ) do
-      processItem( item )
-  end
-  ```
+ end
+end
+```
+
+If your condition is more complicated, consider deferring the logic to another function
+
+```lua
+local function processItem(item)
+ if IsValid(item) == false then return end
+ if item:IsReady() == false then return end
+
+ item:Process()
+end
+
+for _, item in ipairs(tab) do
+ processItem(item)
+end
+```
+
+> [!NOTE]
+> `continue` is error-prone inside `repeat-until` loops (see the [wiki](https://wiki.facepunch.com/gmod/Specific_Operators)) - prefer a plain `for`/`while` loop there.
+
+## Hook return semantics
+
+### Only return a value from a hook when you intend to override or block the default behaviour. If your condition fails, return nothing — returning `false` blocks the hook for every other addon and the game's default logic
+
+**Good, returning nothing when the condition doesn't match**
+
+```lua
+hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
+	if ent:GetClass() ~= "myaddon_vending_machine" then return end
+	if ply:IsAdmin() == false then return false end
+
+	return true
+end)
+```
+
+**Bad, blocks `PlayerUse` for everyone, everywhere**
+
+```lua
+hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
+	if ply:IsAdmin() then
+		return true
+	end
+
+	return false -- every player can no longer use ANY entity
+end)
+```
+
+When detouring a function, always call the original — otherwise you break every other addon that depends on it:
+
+**Good**
+
+```lua
+local originalFunc = someLib.doSomething
+
+function someLib.doSomething(...)
+	local results = { originalFunc(...) }
+
+	-- extend the behaviour here
+
+	return unpack(results)
+end
+```
+
+---
+
+# File Structure and Realms
+
+## Load files in the right realm
+
+Garry's Mod loads files based on their location — use that instead of gating code at runtime:
+
+- `lua/autorun/*.lua` — loaded on both server and client
+- `lua/autorun/server/*.lua` — server only
+- `lua/autorun/client/*.lua` — client only
+- everything else — wherever you `include` / `AddCSLuaFile` it
+
+**Bad, the whole file is executed on both realms just to bail out**
+
+```lua
+-- myaddon/shared_but_client_only.lua
+if SERVER then return end
+-- 200 lines of client code
+```
+
+**Good, each file is only loaded where it's needed**
+
+```lua
+-- myaddon/autorun/myaddon.lua
+local load = {
+	cl = SERVER and AddCSLuaFile or include,
+	sv = SERVER and include or function() end,
+	sh = function(path)
+		AddCSLuaFile(path)
+		include(path)
+	end
+}
+
+load.sh("myaddon/shared.lua")
+load.cl("myaddon/client.lua")
+load.sv("myaddon/server.lua")
+```
+
+## One autorun file per addon
+
+### The autorun file should only load other files via `include` / `AddCSLuaFile` — no logic in it. Never name it `lua/autorun/init.lua` (instant denial on GmodStore, and it fights with other addons doing the same). Keep all addon files inside your own uniquely named folder. When integrating with another addon, write only your own uniquely named file into its module folder — never a generic name like `logs.lua`
+
+**Bad, logic in autorun and a colliding name**
+
+```lua
+-- lua/autorun/init.lua
+timer.Create("my_addon_tick", 1, 0, function() ... end)
+```
+
+**Good, autorun only loads, everything else lives in `lua/myaddon/`**
+
+```lua
+-- lua/autorun/myaddon.lua
+include("myaddon/shared.lua")
+```
+
+### Avoid massive files
+  Huge single files are hard to navigate and fail AI-review expectations (GmodStore explicitly rejects "singular megafiles"). Split the addon into logical modules — one file per concern (config, hooks, net, rendering), each staying manageable.
+
+## Protect server code
+
+Server-only files must never be registered with `AddCSLuaFile` — it sends their source to every client, letting scriptkiddies dump your private logic. `AddCSLuaFile` is for shared and client files only.
+
+## Keep shared code thin
+
+If a method needs heavy `if SERVER then ... else ... end` branching, it probably doesn't belong in a shared file. Write separate server and client implementations instead.
+
+## Register net messages on the server, once
+
+`util.AddNetworkString` is a server-only call. Do it at the top of the file or in init - never inside hooks, timers, or dynamic functions. Clients resolve the string name automatically.
+
+**Good**
+
+```lua
+if SERVER then
+	util.AddNetworkString("gmod.one/myaddon/player-count")
+end
+```
+
+## Networking practices
+
+### Use the right write functions
+  Prefer `net.WriteUInt` (unsigned), `net.WriteInt` (signed), `net.WriteFloat` (fractional) and the typed writers over `net.WriteType` / `net.WriteTable` — the generic writers are expensive. Send static structures; never `net.WriteTable` per message when the shape is known.
+
+### Send references, not copies
+  Never send data the client already has (localisation strings, class lists) — send a key, the client resolves it. Never send data the client doesn't use, and never set DataTable vars the client never reads.
+
+### Debounce and validate client messages
+  Player-triggered net messages need a cooldown/debounce, and incoming data must be type-validated. The server is the only source of truth — never trust the client, never use `SendLua` / `BroadcastLua`, and always verify the sender via the second argument of `net.Receive` instead of `net.WriteEntity(LocalPlayer())`.
+
+### Don't write network state in per-frame hooks
+  Setting DataTable vars or sending net messages from `Think`, `Move` or other per-frame hooks floods the network. Update on change, not per frame.
+
+### Minimize client-to-server traffic
+  Client→server messages are more expensive than the reverse (they can be dropped by the server). Send them only when necessary and keep them small.
 
 ---
 
 # Naming conventions
+
 ## Local variables and functions should always be written in camelCase
 
-  **Good**
-  ```lua
-  local myVariable = 10
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  local MyVariable = 10
-  local my_variable = 20
-  ```
+```lua
+local myVariable = 10
+```
+
+**Bad**
+
+```lua
+local MyVariable = 10
+local my_variable = 20
+```
+
 ## Constants should be written in SCREAMING_SNAKE
 
-  **Good**
-  ```lua
-  CATEGORY_NAME = "nothing"
-  local MAXIMUM_VALUE = 25
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  CategoryName = "nothing"
-  categoryName = "nothing"
-  category_name = "nothing"
-  local maximumValue = 25
-  ```
+```lua
+CATEGORY_NAME = "nothing"
+local MAXIMUM_VALUE = 25
+```
+
+**Bad**
+
+```lua
+CategoryName = "nothing"
+categoryName = "nothing"
+category_name = "nothing"
+local maximumValue = 25
+```
+
+This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
+
 ## Global variables should be written in PascalCase
 
-  **Good**
-  ```lua
-  GlobalVariable = 10
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  globalVariable = 20
-  global_variable = 20
-  ```
+```lua
+GlobalVariable = 10
+```
+
+**Bad**
+
+```lua
+globalVariable = 20
+global_variable = 20
+```
+
+Global **constants** (immutable values) follow the constants rule instead — SCREAMING_SNAKE (`MAX_PLAYERS = 32`, `CATEGORY_NAME = "nothing"`). `PascalCase` is for mutable globals: namespace tables, config tables, counters.
+
 ## Methods for objects should be written in PascalCase
 
-  **Good**
-  ```lua
-  function classTable:SetHealth( amount )
-  end
-  ```
+**Good**
 
-  **Bad**
-  ```lua
-  function classTable:setHealth( amount )
-  end
-  ```
+```lua
+function classTable:SetHealth(amount)
+end
+```
+
+**Bad**
+
+```lua
+function classTable:setHealth(amount)
+end
+```
+
 ## Table keys
+
 ### Table keys should only contain `a-z A-Z 0-9` and `\_.` they should not start with `0-9`
 
-  **Good**
-  ```lua
-  myTable.myValue = 4
-  ```
+**Good**
 
-  **Bad, accessing the table value requires brackets and quotes because of the hyphen**
-  ```lua
-  myTable["my-value"] = 4
-  ```
+```lua
+myTable.myValue = 4
+```
+
+**Bad, accessing the table value requires brackets and quotes because of the hyphen**
+
+```lua
+myTable["my-value"] = 4
+```
+
 ## Use `_` as a variable to "throwaway" values that will not be used
 
-  **Good**
-  ```lua
-  for _, ply in pairs( player.GetAll() ) do
-      local _, shouldKill = ply:GetKillData()
+**Good**
 
-      if shouldKill then
-          ply:Kill()
-      end
-  end
-  ```
+```lua
+for _, ply in pairs(player.GetAll()) do
+ local _, shouldKill = ply:GetKillData()
 
-  **Bad, `k` isn't used**
-  ```lua
-  for k, ply in pairs( player.GetAll() ) do
-      local canKill, shouldKill = ply:GetKillData()
+ if shouldKill then
+  ply:Kill()
+ end
+end
+```
 
-      if shouldKill then
-          ply:Kill()
-      end
-  end
-  ```
-## Hook naming:
-  - Hook identifiers should be named as such `Organization_AddonName_HookPurpose`
-  - The hook event name should not be included in the identifier.
-    For example, you should not do `ORG_MyAddon_OnDisconnect` or even `ORG_MyAddon_CleanupPropsOnDisconnect`. But`ORG_MyAddon_CleanupProps` would be appropriate. The "HookPurpose" should state what a function does without restating information provided by the event name.
-  - Hook event names should be named as such `Organization_EventName`
+**Bad, `k` isn't used**
+
+```lua
+for k, ply in pairs(player.GetAll()) do
+ local canKill, shouldKill = ply:GetKillData()
+
+ if shouldKill then
+  ply:Kill()
+ end
+end
+```
+
+## Hook naming
+
+- Hook identifiers should be named as namespaced paths in the form `orgName/productName/eventPurpose`, using slashes and hyphens (e.g. `gmod.one/true-printers/cleanup-props`)
+- The hook event name should not be included in the identifier.
+  For example, you should not do `orgName/productName/on-disconnect` or even `orgName/productName/cleanup-props-on-disconnect`. But `orgName/productName/cleanup-props` would be appropriate. The "eventPurpose" should state what a function does without restating information provided by the event name.
+- Custom hook events (fired via `hook.Run`) should use the same namespaced format: `orgName/productName/eventName` (e.g. `gmod.one/myaddon/player-count-changed`)
+- Net message names and timer identifiers should use the same namespaced format: `gmod.one/myaddon/player-count`, `gmod.one/myaddon/delayed-` .. steamID64
 
 ---
 
 # General
+
 ## Quotations
-### You may use single or double quotes, but be consistent
 
-  **Good, quote usage is consistent**
-  ```lua
-  myFunc( "hello ", "world!" )
-  ```
+### Always use double quotes. Escape inner double quotes with backslashes; never use single quotes
 
-  **Bad, different quotes are used interchangeably**
-  ```lua
-  myFunc( "hello ", 'world!' )
-  ```
+Single quotes are a legacy convention that modern formatters (e.g. StyLua) automatically convert to double quotes.
+
+**Good**
+
+```lua
+myFunc("hello ", "world!")
+local warning = "say \"hi\" instead of 'hi'"
+```
+
+**Bad, single quotes**
+
+```lua
+myFunc("hello ", 'world!')
+```
+
+### For strings with many quotes or line breaks, use long bracket strings
+  Escaping every quote turns into quote soup. Long bracket strings (`[[...]]`) keep the content verbatim — use them for strings that contain multiple quotes or line breaks:
+
+**Good**
+
+```lua
+local notice = [[Say "hi" — no escaping needed here]]
+```
+
+**Bad, quote soup**
+
+```lua
+local notice = "Say \"hi\" \n second line \"again\""
+```
+
 ## Do not use redundant parenthesis
 
-  **Good**
-  ```lua
-  if x == y then
-  ```
+**Good**
 
-  **Bad, these parenthesis are not necessary**
-  ```lua
-  if ( x == y ) then
-  ```
+```lua
+if x == y then
+```
+
+**Bad, these parenthesis are not necessary**
+
+```lua
+if (x == y) then
+```
+
 ### Redundant parenthesis may be used if it makes the order of operations clear. The author should use their best judgement
-  It's important for the author to remember who their target audience is. Not every reader will be good with maths, and it can be helpful to make equations easy to follow
 
-  **Acceptable**
-  ```lua
-  local amount = ( quantity * modifier ) + baseAmount
-  ```
-  
-  **Unsavory, but fine**
-  ```lua
-  local amount = quantity * modifier + baseAmount
-  ```
+It's important for the author to remember who their target audience is. Not every reader will be good with maths, and it can be helpful to make equations easy to follow
+
+**Acceptable**
+
+```lua
+local amount = (quantity * modifier) + baseAmount
+```
+
+**Unsavory, but fine**
+
+```lua
+local amount = quantity * modifier + baseAmount
+```
+
+## Prefer explicit comparisons over `not`
+
+### Use `not x` only when you need to catch `nil` or falsy values. When the value is guaranteed to be boolean (e.g. `IsValid`, `ply:Alive()`), compare explicitly — it states your intent and makes the code self-documenting
+
+**Good, the check is explicit**
+
+Single check:
+
+```lua
+if IsValid(ply) == false then return end
+```
+
+Grouped check — if `IsValid(ply)` is false, the `and`-chain short-circuits and `ply:Alive()` is never called:
+
+```lua
+if (IsValid(ply) and ply:Alive()) == false then return end
+```
+
+Nil-safe check — for values that may be unset (`nil` and `false` both mean "not premium"):
+
+```lua
+if playerData.isPremium ~= true then return end
+```
+
+**Bad, `not` hides the fact that the value is guaranteed boolean**
+
+```lua
+if not IsValid(ply) then return end
+if not ply:Alive() then return end
+```
+
+> [!NOTE]
+> `not x` and `x == false` differ when `x` is `nil`: `not x` catches both, `x == false` only catches `false`. Use `not x` (or `x ~= true`) for values that may be `nil`; use `x == false` only when the value is guaranteed boolean.
 
 ## Multiline tables
-### Elements should begin on the next line and the last line should contain only a closing bracket. Elements inside should be indented once
-  **Good**
-  ```lua
-  tbl = {
-      v1 = c,
-      v2 = d,
-      v3 = k,
-      v4 = j,
-      v5 = y
-  }
-  ```
-  
-  **Fine, if both the keys and values are short, it's acceptable to keep them in one line**
-  ```lua
-  tbl = { v1 = c, v2 = d, v3 = k, v4 = j, v5 = y }
-  ```
 
-  **Bad, the indentation is inconsistent**
-  ```lua
-  tbl = { v1 = v, v2 = d,
-      v3 = k, v4 = j }
-  ```
+### Elements should begin on the next line and the last line should contain only a closing bracket. Elements inside should be indented once
+
+**Good**
+
+```lua
+tbl = {
+ v1 = c,
+ v2 = d,
+ v3 = k,
+ v4 = j,
+ v5 = y
+}
+```
+
+**Fine, if both the keys and values are short, it's acceptable to keep them in one line**
+
+```lua
+tbl = {v1 = c, v2 = d, v3 = k, v4 = j, v5 = y}
+```
+
+**Bad, the indentation is inconsistent**
+
+```lua
+tbl = {v1 = v, v2 = d,
+	v3 = k, v4 = j}
+```
+
+Do not use trailing commas in multiline tables (`{ v5 = y, }` is wrong) — they are a common GLua gotcha and trip up parsers and tooling.
 
 ## Multiline function calls
+
 ### Multiline function calls should follow the same guidelines as Multiline tables
-  **Good**
-  ```lua
-  myFunc(
-      "First arg",
-      secondArg,
-      { third, arg }
-  )
-  ```
-  
-  **Bad, this indentation is inconsistent (and objectively wrong)**
-  ```lua
-  myFunc( "First arg",
-      secondArg, { third, arg } )
-  ```
+
+**Good**
+
+```lua
+myFunc(
+ "First arg",
+ secondArg,
+ {third, arg}
+)
+```
+
+**Bad, this indentation is inconsistent (and objectively wrong)**
+
+```lua
+myFunc("First arg",
+ secondArg, {third, arg})
+```
+
+### Multiline tables passed as arguments
+
+A multiline table argument follows the table rules: elements on new lines, closing bracket on its own line. A short nested table may be passed compactly on a single line.
+
+**Good, multiline table argument**
+
+```lua
+surface.CreateFont("MyFont", {
+ font = "Arial",
+ size = 13,
+ weight = 500
+})
+```
+
+**Good, short nested table passed compactly**
+
+```lua
+myFunc("First arg", secondArg, {
+ v1 = firstValue,
+ v2 = secondValue
+})
+```
+
 ## Return early from functions
 
-  **Good**
-  ```lua
-  function test()
-      if not myThing then return end
+**Good**
 
-      -- Do a bunch of real complicated things
-  end
-  ```
+```lua
+function test()
+ if not myThing then return end
 
-  **Bad, adds an extra level of indentation for no reason**
-  ```lua
-  function test()
-      if myThing then
-          -- Do a bunch of real complicated things
-      end
-  end
-  ```
+ -- Do a bunch of real complicated things
+end
+```
+
+**Bad, adds an extra level of indentation for no reason**
+
+```lua
+function test()
+ if myThing then
+  -- Do a bunch of real complicated things
+ end
+end
+```
+
 ## "Magic numbers" should be pulled out into meaningful variables
 
-  **Good**
-  ```lua
-  local maxX = 25
+**Good**
 
-  function checkX( x )
-      return x > maxX
-  end
-  ```
+```lua
+local maxX = 25
 
-  **Bad, the significance of `25` is unknown without a meaningful variable name**
-  ```lua
-  function checkX( x )
-      return x > 25
-  end
-  ```
+function checkX(x)
+ return x > maxX
+end
+```
+
+**Bad, the significance of `25` is unknown without a meaningful variable name**
+
+```lua
+function checkX(x)
+ return x > 25
+end
+```
+
 ## Complex expressions should be written on multiple lines with meaningful variable names
 
-  **Good, each step of the equation is named and done individually. The math is easy to follow**
-  ```lua
-  local widthModifier = amount * damageMult
-  local age = 1 - lifetime / duration
-  local width = widthModifier * age
-  ```
+**Good, each step of the equation is named and done individually. The math is easy to follow**
 
-  **Bad, this math is difficult to figure out from a glance**
-  ```lua
-  local width = ( amount * 5 ) * ( 1 - lifetime / duration )
-  ```
+```lua
+local widthModifier = amount * damageMult
+local age = 1 - lifetime / duration
+local width = widthModifier * age
+```
+
+**Bad, this math is difficult to figure out from a glance**
+
+```lua
+local width = (amount * 5) * (1 - lifetime / duration)
+```
+
+## Write complex Lua patterns on multiple lines
+
+### String patterns (used in `string.match`, `string.gsub`, etc.) full of escapes are unreadable on one line. Build them with `table.concat` and indentation so each piece is visible
+
+**Good**
+
+```lua
+local avatarPattern = table.concat({
+	"<avatarIcon>",
+		"<%!%[", "CDATA%[",
+			"(.-)",
+		"%]%]>",
+	"</avatarIcon>"
+})
+```
+
+**Bad, impossible to scan**
+
+```lua
+local avatarPattern = "<avatarIcon><%!%[CDATA%[(.-)%]%]></avatarIcon>"
+```
+
 ## Never use semicolons
+
 ### Semicolons provide no functional value in Lua. While they can be used to delimit table items, a comma is preferred
 
-  **Good**
-  ```lua
-  local a = 3
-  print( a )
+**Good**
 
-  return a
-  ```
+```lua
+local a = 3
+print(a)
 
-  **Bad, this exclusively makes the code harder to read**
-  ```lua
-  local a = 3; print( a );
+return a
+```
 
-  return a;
-  ```
+**Bad, this exclusively makes the code harder to read**
+
+```lua
+local a = 3; print(a);
+
+return a;
+```
+
 ## Make use of existing constants where possible
 
-  **Good**
-  ```lua
-  x = y * math.pi
-  radians = math.rad( deg )
-  ```
+**Good**
 
-  **Bad**, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`
-  ```lua
-  x = y * 3.142
-  radians = deg * ( 3.142 / 180 )
-  ```
+```lua
+x = y * math.pi
+radians = math.rad(deg)
+```
+
+**Bad**, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`
+
+```lua
+x = y * 3.142
+radians = deg * (3.142 / 180)
+```
+
 ## Unnecessarily long conditions should be avoided
+
 ### Conditions can be pulled out into meaningful variable names to avoid this
 
-  **Good, each check is clear and it's easy to follow the reasoning**
-  ```lua
-  local entValid = IsValid( ent )
-  local entOwner = ent:CPPIGetOwner()
-  local ownerVehicleIsVisible = entOwner:GetVehicle():GetColor().a > 0
-  local ownerCapable = entOwner:IsAdmin() or entOwner.canDoThing
+**Good, each check is clear and it's easy to follow the reasoning**
 
-  if entValid and ownerVehicleIsVisible and ownerCapable then
-      -- doThing
-  end
-  ```
+```lua
+local entValid = IsValid(ent)
+local entOwner = ent:CPPIGetOwner()
+local ownerVehicleIsVisible = entOwner:GetVehicle():GetColor().a > 0
+local ownerCapable = entOwner:IsAdmin() or entOwner.canDoThing
 
-  **Bad, the conditions are difficult to follow**
-  ```lua
-  if IsValid( ent ) and ent:GetCPPIOwner():GetVehicle():GetColor().a > 0
-    and ( ent:CPPIGetOwner():IsAdmin() or ent:GetCPPIOwner().canDoThing ) then
-      -- do thing
-  end
-  ```
+if entValid and ownerVehicleIsVisible and ownerCapable then
+ -- doThing
+end
+```
+
+**Bad, the conditions are difficult to follow**
+
+```lua
+if IsValid(ent) and ent:CPPIGetOwner():GetVehicle():GetColor().a > 0
+ and (ent:CPPIGetOwner():IsAdmin() or ent:CPPIGetOwner().canDoThing) then
+ -- do thing
+end
+```
+
+### If a condition doesn't fit on one line, split it across lines with operators at the start of each line
+
+While pulling conditions into variables is preferred, sometimes it isn't practical. In that case, break the condition onto multiple lines, keeping operators at the start of each line so the logic is easy to scan.
+
+**Good**
+
+```lua
+if
+ IsValid(ent) and
+ ent:IsPlayer() and
+ (ent:IsAdmin() or ent:IsSuperAdmin())
+then
+ -- do thing
+end
+```
+
+**Bad, operators at the end of the line are harder to scan, and the dangling `then` is easy to miss**
+
+```lua
+if IsValid(ent) and
+ ent:IsPlayer() and
+ (ent:IsAdmin() or ent:IsSuperAdmin()) then
+ -- do thing
+end
+```
+
 ## Lines should be around 110 characters long at the most
-### This isn't a hard limit, there are plenty of valid exceptions
 
-  **Good**
-  ```lua
-  if IsValid( ent ) and ent:IsPlayer() and ent:IsAdmin() then
-      local hue = ( CurTime() * 10 ) % 360
-      local color = HSVToColor( hue, 1, 1 ) )
+### ~110 is the soft target, 120 is the hard limit enforced by `glualint.json` and `stylua.toml`. Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
 
-      ent:SetColor( color )
-  end
-  ```
+**Good**
 
-  **Bad, this line is too long and could easily be split into multiple, easy-to-follow lines**
-  ```lua
-  if IsValid( ent ) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor( HSVToColor( ( CurTime() * 10 ) % 360, 1, 1 ) ) ) end
-  ```
+```lua
+if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then
+ local hue = (CurTime() * 10) % 360
+ local color = HSVToColor(hue, 1, 1)
+
+ ent:SetColor(color)
+end
+```
+
+**Bad, this line is too long and could easily be split into multiple, easy-to-follow lines**
+
+```lua
+if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor(HSVToColor((CurTime() * 10) % 360, 1, 1)) end
+```
 
 ---
 
 # Numbers
+
 ## Prefer decimals with leading 0s
+
 ### While you can omit a zero in decimals in the range of 0-1, it's an antipattern and a one-off exception when compared to decimals outside of said range
 
 **Good**
+
 ```lua
 local num = 0.69
 ```
 
 **Bad, while the 0 is implied, it can make it harder to parse at a glance**
+
 ```lua
 local num = .69
 ```
 
 ## Prefer whole numbers without leading 0s
+
 ### Lua numbers can technically be prefixed with as many 0s as you'd like, but in most cases it's completely unnecessary
 
 **Good**
+
 ```lua
 local factor = 420
 ```
 
 **Bad, just why?**
+
 ```lua
 local factor = 00420
 ```
 
 ## Prefer decimals with no trailing 0s
+
 ### Except in cases where the trailing 0s make it easier to understand the values (e.g. when you have a column of configurable decimals with varying precision), there is no reason to include them and could confuse the reader
 
 **Good**
+
 ```lua
 local decimal = 0.2
 ```
 
 **Bad**
+
 ```lua
 local decimal = 0.200
 ```
 
 ---
 
-#  Comments
+# Comments
+
 ## Do not add useless comments
+
 ### Good variable and function names can make comments unecessary. Strive for self commenting code. Save comments for complicated code that may not be clear on its own
 
-  **Good**
-  ```lua
-  for _, ply in pairs( players ) do
-      print( ply )
-      if ply:Alive() then ply:Kill() end
-  end
-  ```
+**Good**
 
-  **Bad, the code explains itself without comments**
-  ```lua
-  for _, v in pairs( stuff ) do -- loop through players
-      print( v ) -- print the player
-      if v:Alive() then v:Kill() end -- kill player if player is alive
-  end
-  ```
+```lua
+for _, ply in pairs(players) do
+ print(ply)
+ if ply:Alive() then ply:Kill() end
+end
+```
+
+**Bad, the code explains itself without comments**
+
+```lua
+for _, v in pairs(stuff) do -- loop through players
+ print(v) -- print the player
+ if v:Alive() then v:Kill() end -- kill player if player is alive
+end
+```
 
 ---
 
 # General Practices
+
 ## Avoid unnecessary `IsValid`/`:IsValid()` checks
+
 ### While these functions are relatively low-cost on their own, they still add overhead in places where it may not be necessary
+
 Developers have been conditioned to pepper these checks anywhere-and-everywhere to avoid `Attempt to index NULL` errors.
 If you know an Entity can become `NULL`, first try to remedy the underlying issue that causes it. Only rely on `IsValid` if the situation is outside of your control (i.e. delayed timer actions).
 
-
 **Good, IsValid is only used in pieces of code that we can't avoid, and isn't used in places that add no value**
+
 ```lua
-net.Receive( "my_net_message", function( _, ply )
-    -- No IsValid check is needed here, Players cannot become invalid at this point
-    ply:ChatPrint( "Starting the process now..." )
-    local steamID64 = ply:SteamID64()
+net.Receive("gmod.one/myaddon/process-request", function(_, ply)
+ -- No IsValid check is needed here, Players cannot become invalid at this point
+ ply:ChatPrint("Starting the process now...")
+ local steamID64 = ply:SteamID64()
 
-    timer.Create( "delayed_action_" .. steamID64, 5, 1, function()
-        -- IsValid check is required here because the Player may have disconnected before this timer triggers
-        if not IsValid( ply ) then return end
-        ply:DoAction()
+	timer.Create("gmod.one/myaddon/delayed-" .. steamID64, 5, 1, function()
+  -- IsValid check is required here because the Player may have disconnected before this timer triggers
+  if IsValid(ply) == false then return end
+  ply:DoAction()
 
-        timer.Create( "delayed_action_step2_" .. steamID64, 5, 1, function()
-            -- No IsValid check is needed here because we already saved the data we need from their Player object
-            Database:UpdatePlayer( steamID64, true )
-        end )
-    end )
-end )
+		timer.Create("gmod.one/myaddon/delayed-step2-" .. steamID64, 5, 1, function()
+   -- No IsValid check is needed here because we already saved the data we need from their Player object
+   Database:UpdatePlayer(steamID64, true)
+  end)
+ end)
+end)
 ```
 
 **Bad, IsValid is used in a hook where it's impossible for the Player to have become invalid**
+
 ```lua
-hook.Add( "PlayerCanSuicide", "check_suicide", function( ply )
-    if not IsValid( ply ) then return end
-    if ply:IsAdminFrozen() then return false end
-end )
+hook.Add("PlayerCanSuicide", "gmod.one/myaddon/check-suicide", function(ply)
+ if IsValid(ply) == false then return end
+ if ply:IsAdminFrozen() then return false end
+end)
 ```
 
 <br>
 
 ## Use varargs when calling `print` with multiple values
+
 ### `print` accepts any number of varargs, and the values will be automatically spaced out and coerced into strings
 
 **Bad, uses a lot of string concatenation and many `tostring` calls, difficult to read at a glance**
+
 ```lua
-local function botDebugInfo( bot )
-    print( tostring( bot ) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring( bot:GetPos() ) .. " Alive: " .. tostring( bot:Alive() ) .. " Weapon: " .. tostring( bot:GetActiveWeapon() ) .. " Value: " .. tostring( bot:GetNW2Var( "test", nil ) ) )
+local function botDebugInfo(bot)
+ print(tostring(bot) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring(bot:GetPos()) .. " Alive: " .. tostring(bot:Alive()) .. " Weapon: " .. tostring(bot:GetActiveWeapon()) .. " Value: " .. tostring(bot:GetNWVar("test")))
 end
 ```
 
 **Good, uses `print`'s vararg feature with string casting and auto-spacing**
 
 As an added benefit, it's also able to be split by newlines for easier reading
+
 ```lua
-local function botDebugInfo( bot )
-    print(
-        bot,
-        "Health:", bot:Health(),
-        "Pos:", bot:GetPos(),
-        "Alive:", bot:Alive(),
-        "Weapon:", bot:GetActiveWeapon(),
-        "Value:", bot:GetNW2Var( "test" )
-    )
+local function botDebugInfo(bot)
+ print(
+  bot,
+  "Health:", bot:Health(),
+  "Pos:", bot:GetPos(),
+  "Alive:", bot:Alive(),
+  "Weapon:", bot:GetActiveWeapon(),
+  "Value:", bot:GetNWVar("test")
+ )
 end
 ```
 
@@ -782,48 +1254,476 @@ end
 > <details>
 > <summary>You can mitigate this issue by using spacer characters:</summary>
 > <br>
-> 
+>
 > ```lua
-> local function botDebugInfo( bot )
->    print(
->        bot,
->        "Health:", bot:Health(), "|",
->        "Pos:", bot:GetPos(), "|",
->        "Alive:", bot:Alive(), "|",
->        "Weapon:", bot:GetActiveWeapon(), "|"
->        "Value:", bot:GetNW2Var( "test" )
->    )
+> local function botDebugInfo(bot)
+>  print(
+>   bot,
+>   "Health:", bot:Health(), "|",
+>   "Pos:", bot:GetPos(), "|",
+>   "Alive:", bot:Alive(), "|",
+>   "Weapon:", bot:GetActiveWeapon(), "|",
+>   "Value:", bot:GetNWVar("test")
+>  )
 > end
 > ```
 >
 > With spacers:
+>
 > ```
 > Player [1][Bot01]   Health:     100 |   Pos:        -642.174744 445.843323 -151.074295  |   Alive:      true        |   Weapon:     Weapon [193][weapon_crowbar]        |   Value:      nil
 > ```
 >
 > Without spacers:
+>
 > ```
 > Player [1][Bot01]   Health:     100 Pos:        -5225.150391 1630.958984 -95.968750 Alive:      true        Weapon:     Weapon [193][weapon_crowbar]        Value:      nil
 > ```
+>
 > </details>
 
 <br>
 
+### Use `string.format` when you need control over the output
+
+Print varargs are great for quick debug output, but they only insert tabs between values. When you need precision, alignment, or values embedded in the middle of a string, use `string.format` instead of concatenation
+
+**Good, format specifiers give full control**
+
+```lua
+print(string.format("%s | HP: %d | Speed: %.2f", ply, ply:Health(), ply:GetVelocity():Length()))
+```
+
+**Bad, same output via concatenation — hard to scan and full of `tostring` calls**
+
+```lua
+print(ply .. " | HP: " .. ply:Health() .. " | Speed: " .. string.format("%.2f", ply:GetVelocity():Length()))
+```
+
+<br>
+
 ## Avoid using `tostring` on numbers when concatenating
+
 ### When concatenating a number to a string, the number is automatically coerced into a string
 
 **Good, relies on the built-in feature of Lua string concatenation**
+
 ```lua
 for i = 1, #lines do
-    local line = lines[i]
-    print( "Line #" .. i, line )
+ local line = lines[i]
+ print("Line #" .. i, line)
 end
 ```
 
 **Bad, `tostring` simply isn't necessary when you're 100% sure that the value is a number**
+
 ```lua
 for i = 1, #lines do
-    local line = lines[i]
-    print( "Line #" .. tostring( i ), line )
+ local line = lines[i]
+ print( "Line #" .. tostring( i ), line )
 end
+```
+
+<br>
+
+## Prefer stable APIs over experimental ones
+
+### GMod keeps some APIs in an experimental state for years — their behavior may change without notice. Avoid experimental APIs altogether where possible: GmodStore disallows `NW2Var` entirely (see [garrysmod-issues #5455](https://github.com/Facepunch/garrysmod-issues/issues/5455)), and so should you — use the stable, fully documented counterparts
+
+**Good, uses the stable NWVar family**
+
+```lua
+local value = ent:GetNWVar("my_key")
+ent:SetNWVar("my_key", value)
+```
+
+**Bad, `GetNW2Var`/`SetNW2Var` have been marked experimental for a long time**
+
+```lua
+local value = ent:GetNW2Var("my_key")
+ent:SetNW2Var("my_key", value)
+```
+
+### Never use deprecated APIs
+  Deprecated functions still work, but Facepunch can break them at any point. The common ones: `umsg` (use the `net` library), `self.Owner` in SWEPs (use `GetOwner()`), `self.Weapon` (it *is* the SWEP).
+
+**Good**
+
+```lua
+net.Start("gmod.one/myaddon/shot-fired")
+net.WriteUInt(amount, 16)
+net.Send(ply)
+```
+
+**Bad, deprecated**
+
+```lua
+umsg.Start("ShotFired", ply)
+umsg.Short(amount)
+umsg.End()
+```
+
+### Network variables are the exception, not the default
+  Prefer sending data with the `net` library. Network variables (`SetNWVar` and friends) are for data that is read frequently and must be available instantly (e.g. entity state the client reads every frame); use them only when it's genuinely better than a net message. NW2Var stays banned entirely.
+
+<br>
+
+## Localize hot globals in performance-critical code
+
+### Think hooks, render loops and other hot paths hit the global table on every call. Localizing the functions you use most at the top of the file skips that lookup
+
+**Good, globals are resolved once at file load**
+
+```lua
+local IsValid = IsValid
+local RealTime = RealTime
+
+hook.Add("Think", "gmod.one/myaddon/think", function()
+ if IsValid(ply) and RealTime() > nextUpdate then
+  -- ...
+ end
+end)
+```
+
+**Bad, every call walks the global table**
+
+```lua
+hook.Add("Think", "gmod.one/myaddon/think", function()
+ if IsValid(ply) and RealTime() > nextUpdate then
+  -- ...
+ end
+end)
+```
+
+> [!NOTE]
+> LuaJIT caps upvalues per function at 60 — localize only what you actually use in hot code, don't localize everything.
+
+> [!NOTE]
+> The [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced) VS Code extension can auto-generate these localizations for you.
+
+### Cache objects, don't construct them per frame
+  `Color()`, `Material()`, `Vector()`, `Angle()`, `Matrix()` allocate new objects. Construct them once at file scope, never inside `DrawHUD`, `Think` or per-frame functions:
+
+**Good**
+
+```lua
+local PLAYER_COLOR = Color(255, 200, 100)
+local VECTOR_UP = Vector(0, 0, 1)
+
+hook.Add("HUDPaint", "gmod.one/myaddon/paint", function()
+	surface.SetDrawColor(PLAYER_COLOR)
+	surface.DrawLine(Vector(0, 0, 0), VECTOR_UP)
+end)
+```
+
+**Bad, allocates two objects every frame**
+
+```lua
+hook.Add("HUDPaint", "gmod.one/myaddon/paint", function()
+	surface.SetDrawColor(Color(255, 200, 100))
+	surface.DrawLine(Vector(0, 0, 0), Vector(0, 0, 1))
+end)
+```
+
+### Distance- and visibility-check world drawing
+  World-space (3d2d) drawing runs every frame for every entity in view. Always bail out with a distance check before drawing, and add a visibility check where it matters:
+
+**Good**
+
+```lua
+local DRAW_DISTANCE_SQR = 50000 -- 50k units, squared
+
+if LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR then return end
+if CamIsVisible(ent:GetPos()) == false then return end
+```
+
+<br>
+
+## Use globals deliberately
+
+### Most addons need at least one global — the namespace. Follow these rules
+
+### 1. Embed the organization name in the global name, e.g. `ValvePrinters`, `RubatSkillsSystem` — never generic names like `Config` or `PlayerCount`
+
+### 2. Preferably a single global per addon — soft cap of 5
+
+### 3. Keep addon data inside the namespace table instead of separate globals
+
+**Good, a single unique namespace global**
+
+```lua
+ValvePrinters = ValvePrinters or {}
+
+ValvePrinters.CONFIG = {}
+ValvePrinters.playerCount = 0
+
+hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
+ ValvePrinters.playerCount = ValvePrinters.playerCount + 1
+end)
+```
+
+**Bad, bare globals with generic names that will collide**
+
+```lua
+PlayerCount = 0
+Config = {}
+
+hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
+ PlayerCount = PlayerCount + 1
+end)
+```
+
+**Good, keep state file-local when nothing outside the file needs it**
+
+```lua
+local playerCount = 0
+
+hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
+ playerCount = playerCount + 1
+end)
+```
+
+**Good, when another file needs the value — a module return is the preferred way to share it (use it only when it makes sense; most state stays file-local)**
+
+```lua
+-- myaddon/init.lua
+local MyAddon = {}
+
+local playerCount = 0
+
+function MyAddon:GetPlayerCount()
+ return playerCount
+end
+
+return MyAddon
+```
+
+<br>
+
+## Require only what you need
+
+### `require` caches the module, so pull the parts you actually use into locals. This makes dependencies explicit and avoids repeated table lookups on every call
+
+**Good, only the needed function is pulled out**
+
+```lua
+local hmac = require("openssl").hmac.hmac
+hmac("data", "key")
+```
+
+**Bad, every call re-looks-up the function in the module table**
+
+```lua
+local openssl = require("openssl")
+openssl.hmac.hmac("data", "key")
+```
+
+<br>
+
+## Keep nesting depth under control
+
+### Deeply nested code is hard to follow. As a rule of thumb, keep the nesting depth at three levels or fewer — combine this with early returns to keep functions flat. If a function still can't avoid pyramids, split it into several compact sub-functions, each doing one thing
+
+**Good, early returns keep the function flat**
+
+```lua
+local function processPlayer(ply)
+ if (IsValid(ply) and ply:Alive()) == false then return end
+
+ local weapon = ply:GetActiveWeapon()
+ if IsValid(weapon) == false then return end
+
+ weapon:SetClip1(weapon:Clip1() + 1)
+end
+```
+
+**Bad, each check adds a level of indentation for no reason**
+
+```lua
+local function processPlayer(ply)
+	if IsValid(ply) then
+		if ply:Alive() then
+			local weapon = ply:GetActiveWeapon()
+			if IsValid(weapon) then
+				weapon:SetClip1(weapon:Clip1() + 1)
+			end
+		end
+	end
+end
+```
+
+<br>
+
+## Choose the right iterator
+
+### `ipairs` or a numeric `for i = 1, #t` loop is roughly 4x faster than `pairs` on sequential numeric tables. Use `pairs` only for keyed tables
+
+**Good**
+
+```lua
+for i = 1, #items do
+	processItem(items[i])
+end
+```
+
+**Bad, `pairs` on a sequential table - 4x slower**
+
+```lua
+for _, item in pairs(items) do
+	processItem(item)
+end
+```
+
+### Prefer keyed lookup tables over `table.HasValue`
+  `table.HasValue(roles, "admin")` scans the whole table; `{["admin"] = true}` is a direct key lookup:
+
+**Good**
+
+```lua
+local ALLOWED_ROLES = {["admin"] = true, ["superadmin"] = true}
+
+if ALLOWED_ROLES[ply:GetUserGroup()] then
+	ply:ChatPrint("Welcome!")
+end
+```
+
+**Bad, scans the table on every call**
+
+```lua
+if table.HasValue({"admin", "superadmin"}, ply:GetUserGroup()) then
+	ply:ChatPrint("Welcome!")
+end
+```
+
+### Don't loop over players or entities in Think hooks
+  `player.GetAll()` / `ents.GetAll()` rebuild the list on every call. In per-frame code use `player.Iterator()` / `ents.Iterator()`, or cache the list once and refresh it on spawn/disconnect:
+
+**Good, iterators are cheap**
+
+```lua
+hook.Add("Think", "gmod.one/myaddon/think", function()
+	for ply in player.Iterator() do
+		if IsValid(ply) == false then continue end
+		ply:SetNWVar("gmod.one/myaddon/aura", true)
+	end
+end)
+```
+
+**Bad, `player.GetAll()` allocates a new list every frame**
+
+```lua
+hook.Add("Think", "gmod.one/myaddon/think", function()
+	for _, ply in pairs(player.GetAll()) do
+		ply:SetNWVar("gmod.one/myaddon/aura", true)
+	end
+end)
+```
+
+<br>
+
+## Cap tables that grow with unbounded input
+
+### Logs, caches and per-player records eat memory without limits. Cap them implicitly (by player count) or explicitly (pagination, max entries)
+
+**Good**
+
+```lua
+local MAX_LOGS = 200
+local logs = {}
+
+local function addLog(entry)
+	table.insert(logs, entry)
+
+	if #logs > MAX_LOGS then
+		table.remove(logs, 1)
+	end
+end
+```
+
+**Bad, grows forever**
+
+```lua
+local logs = {}
+
+local function addLog(entry)
+	table.insert(logs, entry)
+end
+```
+
+<br>
+
+## Code safety
+
+### Validate state, don't assume it
+  Never assume an object is in the state you expect. Validate data and permissions before risky operations - especially for actions triggered by players:
+
+**Good**
+
+```lua
+if ent:GetClass() ~= "myaddon_turret" then return end
+if ply:IsAdmin() == false then return end
+
+ent:SetTarget(ply)
+```
+
+**Bad, assumes the entity class and player rank**
+
+```lua
+ent:SetTarget(ply)
+```
+
+### Entity removal and physics in touch/collision hooks
+  Removing entities or changing physics objects inside `Touch`/`StartTouch`/collision hooks can crash the server. Use `SafeRemoveEntityDelayed`, never call `Remove()` synchronously, and don't touch `PhysObject` from these hooks:
+
+**Good**
+
+```lua
+hook.Add("StartTouch", "gmod.one/myaddon/touch", function(ent, other)
+	if other:GetClass() ~= "myaddon_pickup" then return end
+
+	SafeRemoveEntityDelayed(other, 0.1)
+end)
+```
+
+**Bad, can crash the server**
+
+```lua
+hook.Add("StartTouch", "gmod.one/myaddon/touch", function(ent, other)
+	other:Remove()
+end)
+```
+
+<br>
+
+## Scale UI, don't hardcode sizes
+
+### Static widths and heights break on other resolutions. Size major elements relative to `ScrW()`/`ScrH()` (cached, see above), and handle resolution changes via `GM:OnScreenSizeChanged` — re-create fonts and materials there too
+
+**Good**
+
+```lua
+local function updateLayout()
+	PLAYER_PANEL:SetSize(ScrW() * 0.25, ScrH() * 0.5)
+end
+
+hook.Add("OnScreenSizeChanged", "gmod.one/myaddon/layout", updateLayout)
+```
+
+**Bad, fixed pixels break on other resolutions**
+
+```lua
+PLAYER_PANEL:SetSize(480, 300)
+```
+
+<br>
+
+## Credit borrowed code
+
+### If you integrate someone else's code or assets, credit the author in a comment at the top of the file and make sure you have permission for commercial use — GmodStore requires it, and it protects you from takedowns
+
+**Good**
+
+```lua
+-- Requires permission: https://github.com/example/author (used under MIT)
+local function borrowedHelper() ... end
 ```
