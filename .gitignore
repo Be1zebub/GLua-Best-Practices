@@ -1,0 +1,8 @@
+# Inverse set: deny everything, allow only release artifacts.
+/*
+!/.gitignore
+!/README.md
+!/skills/
+!/skills/**
+!/glualint.json
+!/stylua.toml

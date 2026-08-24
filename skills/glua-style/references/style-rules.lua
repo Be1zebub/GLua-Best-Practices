@@ -22,9 +22,10 @@ local val = tab[5] + tab[3]
 -- This is a comment
 local a = 3 -- inline comment
 
--- newlines: 1 between blocks, group sections with header comments
--- (-- Section name --); never more than 2 consecutive
--- one blank line before return unless the block is a single line
+-- newlines: 1 blank line between blocks; never more than 1 consecutive blank line;
+-- don't add restating header comments (-- Section name --)
+-- one blank line before return unless the block is a single line;
+-- no blank line needed in guard-clause chains (consecutive early returns)
 local function test()
 	local a = 3
 
@@ -48,7 +49,8 @@ for _, item in ipairs(tab) do
 end
 
 -- naming: camelCase locals, SCREAMING_SNAKE constants, PascalCase globals
--- constants are immutable values; references to mutable tables are regular locals
+-- constants = fixed by design (literals, config, lookup tables, cached objects);
+-- mutable state (counters, accumulators) is regular locals
 local myVariable = 10
 local MAXIMUM_VALUE = 25
 GlobalVariable = 10
@@ -57,12 +59,13 @@ GlobalVariable = 10
 function classTable:SetHealth(amount)
 end
 
--- table keys: only a-z A-Z 0-9, '.' and '_', no leading digits
+-- table keys via dot notation: only a-z A-Z 0-9, '.' and '_', no leading digits;
+-- bracket-only keys and integer array indices are unrestricted
 myTable.myValue = 4 -- good
 myTable["my-value"] = 4 -- bad: requires brackets and quotes
 
 -- throwaway values use _
-for _, ply in pairs(player.GetAll()) do
+for _, ply in ipairs(player.GetAll()) do
 end
 
 -- hooks: orgName/productName/eventPurpose - namespaced paths, slashes and hyphens,
@@ -89,7 +92,8 @@ end
 local IsValid = IsValid
 local RealTime = RealTime
 
--- quotes: always double, escape inner ones with backslashes
+-- quotes: always double, one style for the whole codebase, no mixing;
+-- escape inner ones with backslashes
 myFunc("hello ", "world!")
 local warning = "say \"hi\" instead of 'hi'"
 
@@ -149,7 +153,8 @@ local a = 3
 print(a)
 
 -- use existing constants instead of literals
-x = y * math.pi
+local circumference = radius * math.pi * 2
+local radians = math.rad(deg)
 
 -- long conditions: pull into named variables
 local entValid = IsValid(ent)
@@ -221,7 +226,7 @@ local function processPlayer(ply)
 end
 
 -- hooks: return nothing unless you intend to block the default behaviour
-hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
+hook.Add("PlayerUse", "gmod.one/myaddon/vending-gate", function(ply, ent)
 	if ent:GetClass() ~= "myaddon_vending_machine" then return end
 	if ply:IsAdmin() == false then return false end
 
@@ -229,11 +234,11 @@ hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
 end)
 
 -- detours must call the original function
-local originalFunc = someLib.doSomething
+local originalFunc = someLib.DoSomething
 
-function someLib.doSomething(...)
-	local results = { originalFunc(...) }
-	return unpack(results)
+function someLib.DoSomething(...)
+	-- extend the behaviour here (side effects)
+	return originalFunc(...)
 end
 
 -- net: typed writers over WriteType/WriteTable (expensive)
@@ -241,7 +246,7 @@ net.Start("gmod.one/myaddon/player-count")
 net.WriteUInt(playerCount, 16)
 net.Send(ply)
 
--- net: debounce player messages, validate types server-side, never SendLua
+-- net: rate-limit player messages server-side (cooldown), validate types server-side, never SendLua
 
 -- caching: construct Color/Vector/Material once, never per frame
 local PLAYER_COLOR = Color(255, 200, 100)
@@ -275,7 +280,7 @@ net.WriteUInt(amount, 16)
 net.Send(ply)
 
 -- code safety: validate state; SafeRemoveEntityDelayed in touch/collision hooks
-hook.Add("StartTouch", "gmod.one/myaddon/touch", function(ent, other)
+hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
 	if other:GetClass() ~= "myaddon_pickup" then return end
 
 	SafeRemoveEntityDelayed(other, 0.1)
@@ -289,7 +294,8 @@ end
 -- strings with many quotes or line breaks: long brackets instead of escaping
 local notice = [[Say "hi" - no escaping needed]]
 
--- complex Lua patterns: build with table.concat, each piece visible
+-- complex Lua patterns: build with table.concat at file scope (constant),
+-- each piece visible; long brackets break on newlines - avoid for patterns
 local avatarPattern = table.concat({
 	"<avatarIcon>",
 		"<%!%[", "CDATA%[",

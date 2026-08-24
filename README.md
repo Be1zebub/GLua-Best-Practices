@@ -2,6 +2,8 @@
 
 A set of guidelines to help keep your GLua code Clean and Cool 😎
 
+> **Who this is for:** beginners and AI agents. If you are an experienced developer with an established style — you do not need this repo; take whatever fits, the only hard principle is consistency.
+
 > This project is a fork of [CFC-Servers/cfc_glua_style_guidelines](https://github.com/CFC-Servers/cfc_glua_style_guidelines). It improves the guidelines and ships an **AI skill** — the most effective way to give an agent access to a style guide: the skill's `name` and `description` are always injected into the agent's context, and the agent loads the full rules on its own the moment they become relevant. Some practices are adapted from the [GmodStore script submission guidelines](https://www.gmodstore.com/help/script-submissions).
 
 ---
@@ -35,7 +37,7 @@ Copy the `skills/glua-style/` folder into your agent's skills directory:
 cp -r skills/glua-style ~/.config/opencode/skills/
 ```
 
-Or you can just send repo url to url agent & let him install xd
+Or just paste the repo URL into your agent and ask it to install the skill.
 
 After installing, ask your agent to write some GLua code — it should automatically load the `glua-style` skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: _"Load the glua-style skill and apply its rules."_
 
@@ -55,11 +57,11 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Comments](#single-space-after-comment-operators-and-before-if-not-at-start-of-line)
 
 - [**Newlines**](#newlines)
-  - [Limits](#never-have-more-than-2-newlines)
+  - [Limits](#never-have-more-than-1-blank-line)
   - [Top-level blocks](#top-level-blocks-should-be-separated-by-one-newline)
   - [Nested blocks](#non-top-level-blockslines-should-never-have-more-than-1-newline-between-them)
   - [Returns](#returns-should-have-one-newline-before-them-unless-the-codeblock-is-only-one-line)
-  - [Chunking](#code-should-be-split-into-managable-chunks-using-a-single-new-line)
+  - [Chunking](#code-should-be-split-into-manageable-chunks-using-a-single-new-line)
 
 - [**GLua**](#gmod-lua-additions)
   - [GMod Operators](#do-not-use-gmod-operators------)
@@ -70,6 +72,7 @@ After installing, ask your agent to write some GLua code — it should automatic
 - [**File Structure and Realms**](#file-structure-and-realms)
   - [Load files in the right realm](#load-files-in-the-right-realm)
   - [One autorun file per addon](#one-autorun-file-per-addon)
+  - [Avoid massive files](#avoid-massive-files)
   - [Protect server code](#protect-server-code)
   - [Keep shared code thin](#keep-shared-code-thin)
   - [Register net messages on the server, once](#register-net-messages-on-the-server-once)
@@ -93,7 +96,7 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Complex expressions](#complex-expressions-should-be-written-on-multiple-lines-with-meaningful-variable-names)
   - [Lua patterns](#write-complex-lua-patterns-on-multiple-lines)
   - [Semicolons](#never-use-semicolons)
-  - [Constants](#make-use-of-existing-constants-where-possible)
+  - [Existing constants](#make-use-of-existing-constants-where-possible)
   - [Long Conditions](#unnecessarily-long-conditions-should-be-avoided)
   - [Line length](#lines-should-be-around-110-characters-long-at-the-most)
   - [Explicit comparisons](#prefer-explicit-comparisons-over-not)
@@ -134,7 +137,7 @@ Use the GLuaFixer config from this repository: [`glualint.json`](glualint.json)
 
 ## StyLua
 
-Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — these guidelines match its defaults (tabs, double quotes, no inner spacing). The config lives in [`stylua.toml`](stylua.toml) at the root of this repository.
+Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing) and intentionally deviates from StyLua's defaults where noted. The config lives in [`stylua.toml`](stylua.toml) at the root of this repository.
 
 ---
 
@@ -174,6 +177,8 @@ local data = { 5, {} }
 
 ## Spaces after commas
 
+A space after a comma makes arguments and table entries easy to scan at a glance.
+
 **Good**
 
 ```lua
@@ -194,7 +199,7 @@ myFunc(10,{3,5})
 
 ```lua
 if cond then
- myFunc()
+	myFunc()
 end
 ```
 
@@ -202,11 +207,13 @@ end
 
 ```lua
 if cond then
-  myFunc()
+		myFunc()
 end
 ```
 
 ## No spaces inside square brackets
+
+Matches the compact style of modern formatters; the spaced style adds noise without improving readability.
 
 **Good**
 
@@ -223,6 +230,8 @@ local val2 = tab[ 5 * 3 ]
 ```
 
 ## Single space after comment operators and before if not at start of line
+
+The space keeps the comment visually separated from the code it documents.
 
 **Good**
 
@@ -242,16 +251,15 @@ local a = 3-- This comment starts too close to the 3
 
 # Newlines
 
-## Never have more than 2 newlines
+## Never have more than 1 blank line
 
 **Good**
 
 ```lua
 local config = GM.Config
 
-
 function GM:Think()
- -- do thing
+	-- do thing
 end
 ```
 
@@ -261,25 +269,22 @@ end
 local config = GM.Config
 
 
-
 function GM:Think()
- -- do thing
+	-- do thing
 end
 ```
 
 ## Top level blocks should be separated by one newline
 
-### Use section header comments (`-- Section name --`) to visually group related blocks instead of adding extra newlines
+### Separate top-level blocks with a single newline. Only add a section header comment when it conveys information beyond the block's name
 
 **Good**
 
 ```lua
--- Config
 local config = GM.Config
 
--- Think
 function GM:Think()
- -- do thing
+	-- do thing
 end
 ```
 
@@ -288,9 +293,11 @@ end
 ```lua
 local config = GM.Config
 function GM:Think()
- -- do thing
+	-- do thing
 end
 ```
+
+> A restating header like `-- Think` above `function GM:Think()` is a useless comment (see [Comments](#do-not-add-useless-comments)) — rely on the blank line and a meaningful function name instead.
 
 ## Non top level blocks/lines should never have more than 1 newline between them
 
@@ -298,9 +305,9 @@ end
 
 ```lua
 function test()
- local a = 3
+	local a = 3
 
- print(a)
+	print(a)
 end
 ```
 
@@ -308,10 +315,10 @@ end
 
 ```lua
 function test()
- local a = 3
+	local a = 3
 
 
- print(a)
+	print(a)
 end
 ```
 
@@ -321,13 +328,13 @@ end
 
 ```lua
 function test()
- local a = 3
+	local a = 3
 
- return a
+	return a
 end
 
 function test2()
- return 3
+	return 3
 end
 ```
 
@@ -335,55 +342,64 @@ end
 
 ```lua
 function test()
- local a = 3
- return a
+	local a = 3
+	return a
 end
 ```
 
-## Code should be split into managable chunks using a single new line
+**Exception:** in guard-clause chains (consecutive early returns) no blank line is required between the guards and the final return:
+
+```lua
+function test(x)
+	if x < 0 then return end
+	return x
+end
+```
+
+## Code should be split into manageable chunks using a single new line
 
 **Good**
 
 ```lua
-function MyAddon.resolveFilter(filter)
- if type(filter) == "Player" then
-  filter = {filter}
- end
+function MyAddon.ResolveFilter(filter)
+	if type(filter) == "Player" then
+		filter = {filter}
+	end
 
- if type(filter) == "table" then
-  filter = fWrap(filter)
- end
+	if type(filter) == "table" then
+		filter = fWrap(filter)
+	end
 
- filter = filter or player.GetAll
- local players = filter()
+	filter = filter or player.GetAll
+	local players = filter()
 
- if type(players) == "Player" then
-  players = {players}
- end
+	if type(players) == "Player" then
+		players = {players}
+	end
 
- if not players then players = player.GetAll() end
+	if not players then players = player.GetAll() end
 
- return players
+	return players
 end
 ```
 
 **Bad, far too dense and difficult to read at a glance**
 
 ```lua
-function MyAddon.resolveFilter(filter)
- if type(filter) == "Player" then
-  filter = {filter}
- end
- if type(filter) == "table" then
-  filter = fWrap(filter)
- end
- filter = filter or player.GetAll
- local players = filter()
- if type(players) == "Player" then
-  players = {players}
- end
- if not players then players = player.GetAll() end
- return players
+function MyAddon.ResolveFilter(filter)
+	if type(filter) == "Player" then
+		filter = {filter}
+	end
+	if type(filter) == "table" then
+		filter = fWrap(filter)
+	end
+	filter = filter or player.GetAll
+	local players = filter()
+	if type(players) == "Player" then
+		players = {players}
+	end
+	if not players then players = player.GetAll() end
+	return players
 end
 ```
 
@@ -413,7 +429,7 @@ if a != b && !b then end
 --[[
 This line does stuff
 ]]
-do(stuff) -- Stuff being done
+doStuff() -- Stuff being done
 ```
 
 **Bad, gmod comments aren't recognized by standard Lua highlighting**
@@ -422,7 +438,7 @@ do(stuff) -- Stuff being done
 /*
 This line does stuff
 */
-do(stuff) // Stuff being done
+doStuff() // Stuff being done
 ```
 
 ## The use of `continue` is fine
@@ -432,21 +448,21 @@ GMod's `continue` is a convenient extension for simple one-line filters. Use it 
 **Good**
 
 ```lua
-for k, v in pairs(tab) do
- if IsValid(v) == false then continue end
- v:Remove()
+for _, v in ipairs(tab) do
+	if IsValid(v) == false then continue end
+	v:Remove()
 end
 ```
 
 **Avoid, the nesting pyramid grows with every filter**
 
 ```lua
-for k, v in pairs(tab) do
- if IsValid(v) then
-  if v:IsReady() then
-   v:Remove()
-  end
- end
+for _, v in ipairs(tab) do
+	if IsValid(v) then
+		if v:IsReady() then
+			v:Remove()
+		end
+	end
 end
 ```
 
@@ -454,14 +470,14 @@ If your condition is more complicated, consider deferring the logic to another f
 
 ```lua
 local function processItem(item)
- if IsValid(item) == false then return end
- if item:IsReady() == false then return end
+	if IsValid(item) == false then return end
+	if item:IsReady() == false then return end
 
- item:Process()
+	item:Process()
 end
 
 for _, item in ipairs(tab) do
- processItem(item)
+	processItem(item)
 end
 ```
 
@@ -475,7 +491,7 @@ end
 **Good, returning nothing when the condition doesn't match**
 
 ```lua
-hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
+hook.Add("PlayerUse", "gmod.one/myaddon/vending-gate", function(ply, ent)
 	if ent:GetClass() ~= "myaddon_vending_machine" then return end
 	if ply:IsAdmin() == false then return false end
 
@@ -486,7 +502,7 @@ end)
 **Bad, blocks `PlayerUse` for everyone, everywhere**
 
 ```lua
-hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
+hook.Add("PlayerUse", "gmod.one/myaddon/vending-gate", function(ply, ent)
 	if ply:IsAdmin() then
 		return true
 	end
@@ -495,19 +511,29 @@ hook.Add("PlayerUse", "gmod.one/myaddon/use-check", function(ply, ent)
 end)
 ```
 
-When detouring a function, always call the original — otherwise you break every other addon that depends on it:
+When detouring a function, always call the original. Think carefully about backwards compatibility and unintended consequences when detouring a public API — other addons may rely on its behaviour:
 
 **Good**
 
 ```lua
-local originalFunc = someLib.doSomething
+local originalFunc = someLib.DoSomething
 
-function someLib.doSomething(...)
-	local results = { originalFunc(...) }
+function someLib.DoSomething(...)
+	-- extend the behaviour here (side effects)
+	return originalFunc(...)
+end
+```
 
-	-- extend the behaviour here
+If you need to modify the returned values, pack them explicitly instead of copying every vararg unconditionally:
 
-	return unpack(results)
+```lua
+local originalFunc = someLib.DoSomething
+
+function someLib.DoSomething(...)
+	local results = table.pack(originalFunc(...))
+	results[1] = transform(results[1])
+
+	return table.unpack(results, 1, results.n)
 end
 ```
 
@@ -552,13 +578,13 @@ load.sv("myaddon/server.lua")
 
 ## One autorun file per addon
 
-### The autorun file should only load other files via `include` / `AddCSLuaFile` — no logic in it. Never name it `lua/autorun/init.lua` (instant denial on GmodStore, and it fights with other addons doing the same). Keep all addon files inside your own uniquely named folder. When integrating with another addon, write only your own uniquely named file into its module folder — never a generic name like `logs.lua`
+### The autorun file should only load other files via `include` / `AddCSLuaFile` — no logic in it. Autorun paths must be unique across addons: if several addons register the same path (e.g. `lua/autorun/init.lua`), the VFS loads only one of them and the others break (hence the instant denial on GmodStore). Name your autorun file after your addon (`lua/autorun/myaddon.lua`) and keep all addon files inside your own uniquely named folder — `myaddon/init.lua` is fine because the path is unique. When integrating with another addon, write only your own uniquely named file into its module folder — never a generic name like `logs.lua`
 
 **Bad, logic in autorun and a colliding name**
 
 ```lua
 -- lua/autorun/init.lua
-timer.Create("my_addon_tick", 1, 0, function() ... end)
+timer.Create("my_addon_tick", 1, 0, function() doThing() end)
 ```
 
 **Good, autorun only loads, everything else lives in `lua/myaddon/`**
@@ -599,8 +625,8 @@ end
 ### Send references, not copies
   Never send data the client already has (localisation strings, class lists) — send a key, the client resolves it. Never send data the client doesn't use, and never set DataTable vars the client never reads.
 
-### Debounce and validate client messages
-  Player-triggered net messages need a cooldown/debounce, and incoming data must be type-validated. The server is the only source of truth — never trust the client, never use `SendLua` / `BroadcastLua`, and always verify the sender via the second argument of `net.Receive` instead of `net.WriteEntity(LocalPlayer())`.
+### Rate-limit and validate client messages
+  Player-triggered net messages must be rate-limited on the server — reject requests above a per-player cooldown. If a client can spam a message, debounce it client-side before calling `net.SendToServer()`. Incoming data must be type-validated. The server is the only source of truth — never trust the client, never use `SendLua` / `BroadcastLua`, and never trust an entity the client sends via `net.WriteEntity(LocalPlayer())` — use the player argument passed to your `net.Receive` callback as the only source of truth for the sender.
 
 ### Don't write network state in per-frame hooks
   Setting DataTable vars or sending net messages from `Think`, `Move` or other per-frame hooks floods the network. Update on change, not per frame.
@@ -629,6 +655,8 @@ local my_variable = 20
 
 ## Constants should be written in SCREAMING_SNAKE
 
+Constants are SCREAMING_SNAKE regardless of scope — local or global:
+
 **Good**
 
 ```lua
@@ -644,6 +672,8 @@ categoryName = "nothing"
 category_name = "nothing"
 local maximumValue = 25
 ```
+
+This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
 
 This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
 
@@ -664,12 +694,17 @@ global_variable = 20
 
 Global **constants** (immutable values) follow the constants rule instead — SCREAMING_SNAKE (`MAX_PLAYERS = 32`, `CATEGORY_NAME = "nothing"`). `PascalCase` is for mutable globals: namespace tables, config tables, counters.
 
-## Methods for objects should be written in PascalCase
+## Methods and library functions should be written in PascalCase
+
+Applies both to `:`-defined methods and to functions stored in library/namespace tables — like `hook.Run`, `player.GetAll`, `vgui.Register`. camelCase dot-functions (e.g. `math.floor`) are considered bad style.
 
 **Good**
 
 ```lua
 function classTable:SetHealth(amount)
+end
+
+function someLib.ResolveFilter(filter)
 end
 ```
 
@@ -678,11 +713,16 @@ end
 ```lua
 function classTable:setHealth(amount)
 end
+
+function someLib.resolveFilter(filter)
+end
 ```
 
 ## Table keys
 
-### Table keys should only contain `a-z A-Z 0-9` and `\_.` they should not start with `0-9`
+### Named keys accessed via dot notation should only contain `a-z A-Z 0-9 _ .` and must not start with a digit
+
+This applies to keys you access with dot notation (`t.key` ⇔ `t["key"]`). Keys used only through brackets — `t["my-value"]`, localisation strings, integer array indices — are unrestricted.
 
 **Good**
 
@@ -701,30 +741,31 @@ myTable["my-value"] = 4
 **Good**
 
 ```lua
-for _, ply in pairs(player.GetAll()) do
- local _, shouldKill = ply:GetKillData()
+for _, ply in ipairs(player.GetAll()) do
+	local _, shouldKill = ply:GetKillData()
 
- if shouldKill then
-  ply:Kill()
- end
+	if shouldKill then
+		ply:Kill()
+	end
 end
 ```
 
 **Bad, `k` isn't used**
 
 ```lua
-for k, ply in pairs(player.GetAll()) do
- local canKill, shouldKill = ply:GetKillData()
+for k, ply in ipairs(player.GetAll()) do
+	local canKill, shouldKill = ply:GetKillData()
 
- if shouldKill then
-  ply:Kill()
- end
+	if shouldKill then
+		ply:Kill()
+	end
 end
 ```
 
 ## Hook naming
 
 - Hook identifiers should be named as namespaced paths in the form `orgName/productName/eventPurpose`, using slashes and hyphens (e.g. `gmod.one/true-printers/cleanup-props`)
+  `productName/eventPurpose` (without the org prefix) works too when the product name is unique — this guide prescribes the full form because it is unambiguous.
 - The hook event name should not be included in the identifier.
   For example, you should not do `orgName/productName/on-disconnect` or even `orgName/productName/cleanup-props-on-disconnect`. But `orgName/productName/cleanup-props` would be appropriate. The "eventPurpose" should state what a function does without restating information provided by the event name.
 - Custom hook events (fired via `hook.Run`) should use the same namespaced format: `orgName/productName/eventName` (e.g. `gmod.one/myaddon/player-count-changed`)
@@ -738,7 +779,7 @@ end
 
 ### Always use double quotes. Escape inner double quotes with backslashes; never use single quotes
 
-Single quotes are a legacy convention that modern formatters (e.g. StyLua) automatically convert to double quotes.
+One quote style for the whole codebase — no mixing and no deciding per string. For strings full of quotes or line breaks, use long bracket strings instead of escaping (see below).
 
 **Good**
 
@@ -798,9 +839,9 @@ local amount = (quantity * modifier) + baseAmount
 local amount = quantity * modifier + baseAmount
 ```
 
-## Prefer explicit comparisons over `not`
+## Prefer explicit comparisons when the value is guaranteed boolean
 
-### Use `not x` only when you need to catch `nil` or falsy values. When the value is guaranteed to be boolean (e.g. `IsValid`, `ply:Alive()`), compare explicitly — it states your intent and makes the code self-documenting
+This is a recommendation, not a hard rule. `not x` is idiomatic Lua and perfectly fine, especially for nil checks. When the value is guaranteed to be boolean (e.g. `IsValid`, `ply:Alive()`), an explicit comparison states your intent and makes the code self-documenting — prefer it there, but pick whichever reads better in context and stay consistent.
 
 **Good, the check is explicit**
 
@@ -822,7 +863,7 @@ Nil-safe check — for values that may be unset (`nil` and `false` both mean "no
 if playerData.isPremium ~= true then return end
 ```
 
-**Bad, `not` hides the fact that the value is guaranteed boolean**
+**Also fine, `not` is idiomatic and reads like English**
 
 ```lua
 if not IsValid(ply) then return end
@@ -840,11 +881,11 @@ if not ply:Alive() then return end
 
 ```lua
 tbl = {
- v1 = c,
- v2 = d,
- v3 = k,
- v4 = j,
- v5 = y
+	v1 = c,
+	v2 = d,
+	v3 = k,
+	v4 = j,
+	v5 = y
 }
 ```
 
@@ -871,9 +912,9 @@ Do not use trailing commas in multiline tables (`{ v5 = y, }` is wrong) — they
 
 ```lua
 myFunc(
- "First arg",
- secondArg,
- {third, arg}
+	"First arg",
+	secondArg,
+	{third, arg}
 )
 ```
 
@@ -881,7 +922,7 @@ myFunc(
 
 ```lua
 myFunc("First arg",
- secondArg, {third, arg})
+	secondArg, {third, arg})
 ```
 
 ### Multiline tables passed as arguments
@@ -892,9 +933,9 @@ A multiline table argument follows the table rules: elements on new lines, closi
 
 ```lua
 surface.CreateFont("MyFont", {
- font = "Arial",
- size = 13,
- weight = 500
+	font = "Arial",
+	size = 13,
+	weight = 500
 })
 ```
 
@@ -902,8 +943,8 @@ surface.CreateFont("MyFont", {
 
 ```lua
 myFunc("First arg", secondArg, {
- v1 = firstValue,
- v2 = secondValue
+	v1 = firstValue,
+	v2 = secondValue
 })
 ```
 
@@ -913,9 +954,9 @@ myFunc("First arg", secondArg, {
 
 ```lua
 function test()
- if not myThing then return end
+	if not myThing then return end
 
- -- Do a bunch of real complicated things
+	-- Do a bunch of real complicated things
 end
 ```
 
@@ -923,13 +964,15 @@ end
 
 ```lua
 function test()
- if myThing then
-  -- Do a bunch of real complicated things
- end
+	if myThing then
+		-- Do a bunch of real complicated things
+	end
 end
 ```
 
 ## "Magic numbers" should be pulled out into meaningful variables
+
+This applies to bare literals in logic (conditions, arithmetic, calculations). Configuration data grouped in named config tables/constants (prices, timings, limits) is not magic.
 
 **Good**
 
@@ -937,7 +980,7 @@ end
 local maxX = 25
 
 function checkX(x)
- return x > maxX
+	return x > maxX
 end
 ```
 
@@ -945,7 +988,7 @@ end
 
 ```lua
 function checkX(x)
- return x > 25
+	return x > 25
 end
 ```
 
@@ -987,6 +1030,8 @@ local avatarPattern = table.concat({
 local avatarPattern = "<avatarIcon><%!%[CDATA%[(.-)%]%]></avatarIcon>"
 ```
 
+Patterns are constants: build them once at file scope, never inside a hot loop — the `table.concat` cost is paid once and becomes irrelevant. Trade-off: a split pattern is harder to paste into a pattern tester for debugging; keep the pieces on separate lines so they can be re-assembled by eye. (Long bracket strings are not a good alternative for patterns — they include the surrounding newlines and whitespace, breaking the pattern.)
+
 ## Never use semicolons
 
 ### Semicolons provide no functional value in Lua. While they can be used to delimit table items, a comma is preferred
@@ -1013,15 +1058,15 @@ return a;
 **Good**
 
 ```lua
-x = y * math.pi
-radians = math.rad(deg)
+local circumference = radius * math.pi * 2
+local radians = math.rad(deg)
 ```
 
 **Bad**, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`
 
 ```lua
-x = y * 3.142
-radians = deg * (3.142 / 180)
+local circumference = radius * 3.142 * 2
+local radians = deg * (3.142 / 180)
 ```
 
 ## Unnecessarily long conditions should be avoided
@@ -1037,7 +1082,7 @@ local ownerVehicleIsVisible = entOwner:GetVehicle():GetColor().a > 0
 local ownerCapable = entOwner:IsAdmin() or entOwner.canDoThing
 
 if entValid and ownerVehicleIsVisible and ownerCapable then
- -- doThing
+	-- doThing
 end
 ```
 
@@ -1045,10 +1090,13 @@ end
 
 ```lua
 if IsValid(ent) and ent:CPPIGetOwner():GetVehicle():GetColor().a > 0
- and (ent:CPPIGetOwner():IsAdmin() or ent:CPPIGetOwner().canDoThing) then
- -- do thing
+	and (ent:CPPIGetOwner():IsAdmin() or ent:CPPIGetOwner().canDoThing) then
+	-- do thing
 end
 ```
+
+> [!NOTE]
+> Named conditions are evaluated eagerly — every check runs even if the first would have failed. If checks are expensive or order matters, prefer flat early returns (see [Return early from functions](#return-early-from-functions)) over pre-computing every condition.
 
 ### If a condition doesn't fit on one line, split it across lines with operators at the start of each line
 
@@ -1058,11 +1106,11 @@ While pulling conditions into variables is preferred, sometimes it isn't practic
 
 ```lua
 if
- IsValid(ent) and
- ent:IsPlayer() and
- (ent:IsAdmin() or ent:IsSuperAdmin())
+	IsValid(ent) and
+	ent:IsPlayer() and
+	(ent:IsAdmin() or ent:IsSuperAdmin())
 then
- -- do thing
+	-- do thing
 end
 ```
 
@@ -1070,31 +1118,31 @@ end
 
 ```lua
 if IsValid(ent) and
- ent:IsPlayer() and
- (ent:IsAdmin() or ent:IsSuperAdmin()) then
- -- do thing
+	ent:IsPlayer() and
+	(ent:IsAdmin() or ent:IsSuperAdmin()) then
+	-- do thing
 end
 ```
 
 ## Lines should be around 110 characters long at the most
 
-### ~110 is the soft target, 120 is the hard limit enforced by `glualint.json` and `stylua.toml`. Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
+### ~110 is the soft target, 120 is the hard limit enforced by `glualint.json` (`lint_maxLineLength`). Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
 
 **Good**
 
 ```lua
 if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then
- local hue = (CurTime() * 10) % 360
- local color = HSVToColor(hue, 1, 1)
+	local hue = (CurTime() * 10) % 360
+	local color = HSVToColor(hue, 1, 1)
 
- ent:SetColor(color)
+	ent:SetColor(color)
 end
 ```
 
 **Bad, this line is too long and could easily be split into multiple, easy-to-follow lines**
 
 ```lua
-if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor(HSVToColor((CurTime() * 10) % 360, 1, 1)) end
+if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor(HSVToColor((CurTime() * 10) % 360, 1, 1)) ent:SetRenderMode(RENDERMODE_TRANSALPHA) end
 ```
 
 ---
@@ -1155,14 +1203,14 @@ local decimal = 0.200
 
 ## Do not add useless comments
 
-### Good variable and function names can make comments unecessary. Strive for self commenting code. Save comments for complicated code that may not be clear on its own
+### Comments are an exception, not a default — add one only where the code genuinely cannot explain itself (non-obvious logic, workarounds, external constraints). Restating comments (`-- set player`) and section-label noise are bad practice. Good variable and function names make most comments unnecessary — strive for self-documenting code
 
 **Good**
 
 ```lua
-for _, ply in pairs(players) do
- print(ply)
- if ply:Alive() then ply:Kill() end
+for _, ply in ipairs(players) do
+	print(ply)
+	if ply:Alive() then ply:Kill() end
 end
 ```
 
@@ -1170,8 +1218,8 @@ end
 
 ```lua
 for _, v in pairs(stuff) do -- loop through players
- print(v) -- print the player
- if v:Alive() then v:Kill() end -- kill player if player is alive
+	print(v) -- print the player
+	if v:Alive() then v:Kill() end -- kill player if player is alive
 end
 ```
 
@@ -1190,29 +1238,29 @@ If you know an Entity can become `NULL`, first try to remedy the underlying issu
 
 ```lua
 net.Receive("gmod.one/myaddon/process-request", function(_, ply)
- -- No IsValid check is needed here, Players cannot become invalid at this point
- ply:ChatPrint("Starting the process now...")
- local steamID64 = ply:SteamID64()
+	-- No IsValid check is needed here, Players cannot become invalid at this point
+	ply:ChatPrint("Starting the process now...")
+	local steamID64 = ply:SteamID64()
 
 	timer.Create("gmod.one/myaddon/delayed-" .. steamID64, 5, 1, function()
-  -- IsValid check is required here because the Player may have disconnected before this timer triggers
-  if IsValid(ply) == false then return end
-  ply:DoAction()
+		-- IsValid check is required here because the Player may have disconnected before this timer triggers
+		if IsValid(ply) == false then return end
+		ply:DoAction()
 
 		timer.Create("gmod.one/myaddon/delayed-step2-" .. steamID64, 5, 1, function()
-   -- No IsValid check is needed here because we already saved the data we need from their Player object
-   Database:UpdatePlayer(steamID64, true)
-  end)
- end)
+			-- No IsValid check is needed here because we already saved the data we need from their Player object
+			Database:UpdatePlayer(steamID64, true)
+		end)
+	end)
 end)
 ```
 
 **Bad, IsValid is used in a hook where it's impossible for the Player to have become invalid**
 
 ```lua
-hook.Add("PlayerCanSuicide", "gmod.one/myaddon/check-suicide", function(ply)
- if IsValid(ply) == false then return end
- if ply:IsAdminFrozen() then return false end
+hook.Add("PlayerCanSuicide", "gmod.one/myaddon/admin-freeze-check", function(ply)
+	if IsValid(ply) == false then return end
+	if ply:IsAdminFrozen() then return false end
 end)
 ```
 
@@ -1226,7 +1274,7 @@ end)
 
 ```lua
 local function botDebugInfo(bot)
- print(tostring(bot) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring(bot:GetPos()) .. " Alive: " .. tostring(bot:Alive()) .. " Weapon: " .. tostring(bot:GetActiveWeapon()) .. " Value: " .. tostring(bot:GetNWVar("test")))
+	print(tostring(bot) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring(bot:GetPos()) .. " Alive: " .. tostring(bot:Alive()) .. " Weapon: " .. tostring(bot:GetActiveWeapon()) .. " Value: " .. tostring(bot:GetNWVar("test")))
 end
 ```
 
@@ -1236,14 +1284,14 @@ As an added benefit, it's also able to be split by newlines for easier reading
 
 ```lua
 local function botDebugInfo(bot)
- print(
-  bot,
-  "Health:", bot:Health(),
-  "Pos:", bot:GetPos(),
-  "Alive:", bot:Alive(),
-  "Weapon:", bot:GetActiveWeapon(),
-  "Value:", bot:GetNWVar("test")
- )
+	print(
+		bot,
+		"Health:", bot:Health(),
+		"Pos:", bot:GetPos(),
+		"Alive:", bot:Alive(),
+		"Weapon:", bot:GetActiveWeapon(),
+		"Value:", bot:GetNWVar("test")
+	)
 end
 ```
 
@@ -1257,14 +1305,14 @@ end
 >
 > ```lua
 > local function botDebugInfo(bot)
->  print(
->   bot,
->   "Health:", bot:Health(), "|",
->   "Pos:", bot:GetPos(), "|",
->   "Alive:", bot:Alive(), "|",
->   "Weapon:", bot:GetActiveWeapon(), "|",
->   "Value:", bot:GetNWVar("test")
->  )
+> 	print(
+> 		bot,
+> 		"Health:", bot:Health(), "|",
+> 		"Pos:", bot:GetPos(), "|",
+> 		"Alive:", bot:Alive(), "|",
+> 		"Weapon:", bot:GetActiveWeapon(), "|",
+> 		"Value:", bot:GetNWVar("test")
+> 	)
 > end
 > ```
 >
@@ -1310,8 +1358,8 @@ print(ply .. " | HP: " .. ply:Health() .. " | Speed: " .. string.format("%.2f", 
 
 ```lua
 for i = 1, #lines do
- local line = lines[i]
- print("Line #" .. i, line)
+	local line = lines[i]
+	print("Line #" .. i, line)
 end
 ```
 
@@ -1319,8 +1367,8 @@ end
 
 ```lua
 for i = 1, #lines do
- local line = lines[i]
- print( "Line #" .. tostring( i ), line )
+	local line = lines[i]
+	print( "Line #" .. tostring( i ), line )
 end
 ```
 
@@ -1344,8 +1392,8 @@ local value = ent:GetNW2Var("my_key")
 ent:SetNW2Var("my_key", value)
 ```
 
-### Never use deprecated APIs
-  Deprecated functions still work, but Facepunch can break them at any point. The common ones: `umsg` (use the `net` library), `self.Owner` in SWEPs (use `GetOwner()`), `self.Weapon` (it *is* the SWEP).
+### Avoid deprecated APIs in new code
+  Deprecated APIs are legacy — Facepunch will not remove them (old addons depend on them), which is exactly why using them in new code is just bad form. Modern counterparts are better in performance and features. The common ones: `umsg` (use the `net` library), `self.Owner` in SWEPs (use `GetOwner()`), `self.Weapon` (it *is* the SWEP).
 
 **Good**
 
@@ -1370,7 +1418,7 @@ umsg.End()
 
 ## Localize hot globals in performance-critical code
 
-### Think hooks, render loops and other hot paths hit the global table on every call. Localizing the functions you use most at the top of the file skips that lookup
+### Think hooks, render loops and other hot paths hit the global table on every call. Localizing the functions you use most at the top of the file skips that lookup. Verify hot paths with a profiler first and localize what the profiler flags — not everything; over-localizing hurts readability and hits LuaJIT limits
 
 **Good, globals are resolved once at file load**
 
@@ -1378,20 +1426,34 @@ umsg.End()
 local IsValid = IsValid
 local RealTime = RealTime
 
-hook.Add("Think", "gmod.one/myaddon/think", function()
- if IsValid(ply) and RealTime() > nextUpdate then
-  -- ...
- end
+hook.Add("Think", "gmod.one/myaddon/hot-loop", function()
+	if IsValid(ply) and RealTime() > nextUpdate then
+		-- ...
+	end
 end)
 ```
 
 **Bad, every call walks the global table**
 
 ```lua
-hook.Add("Think", "gmod.one/myaddon/think", function()
- if IsValid(ply) and RealTime() > nextUpdate then
-  -- ...
- end
+hook.Add("Think", "gmod.one/myaddon/hot-loop", function()
+	if IsValid(ply) and RealTime() > nextUpdate then
+		-- ...
+	end
+end)
+```
+
+**Good, caching a hot method is usually more impactful** — indexing the `PLAYER` metatable runs `__index` on every call, which matters in per-frame loops:
+
+```lua
+local PLAYER = FindMetaTable("Player")
+local plyHealth = PLAYER.Health
+local lowHealth = {}
+
+hook.Add("Think", "gmod.one/myaddon/low-health-scan", function()
+	for ply in player.Iterator() do
+		lowHealth[ply] = plyHealth(ply) < 25
+	end
 end)
 ```
 
@@ -1402,26 +1464,25 @@ end)
 > The [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced) VS Code extension can auto-generate these localizations for you.
 
 ### Cache objects, don't construct them per frame
-  `Color()`, `Material()`, `Vector()`, `Angle()`, `Matrix()` allocate new objects. Construct them once at file scope, never inside `DrawHUD`, `Think` or per-frame functions:
+  `Color()`, `Material()`, `Vector()`, `Angle()` allocate new objects. Construct them once at file scope, never inside `DrawHUD`, `Think` or per-frame functions:
 
 **Good**
 
 ```lua
-local PLAYER_COLOR = Color(255, 200, 100)
-local VECTOR_UP = Vector(0, 0, 1)
+local LINE_COLOR = Color(255, 200, 100)
 
-hook.Add("HUDPaint", "gmod.one/myaddon/paint", function()
-	surface.SetDrawColor(PLAYER_COLOR)
-	surface.DrawLine(Vector(0, 0, 0), VECTOR_UP)
+hook.Add("HUDPaint", "gmod.one/myaddon/crosshair-lines", function()
+	surface.SetDrawColor(LINE_COLOR)
+	surface.DrawLine(ScrW() / 2 - 8, ScrH() / 2, ScrW() / 2 + 8, ScrH() / 2)
 end)
 ```
 
-**Bad, allocates two objects every frame**
+**Bad, allocates a new `Color` every frame**
 
 ```lua
-hook.Add("HUDPaint", "gmod.one/myaddon/paint", function()
+hook.Add("HUDPaint", "gmod.one/myaddon/crosshair-lines", function()
 	surface.SetDrawColor(Color(255, 200, 100))
-	surface.DrawLine(Vector(0, 0, 0), Vector(0, 0, 1))
+	surface.DrawLine(ScrW() / 2 - 8, ScrH() / 2, ScrW() / 2 + 8, ScrH() / 2)
 end)
 ```
 
@@ -1431,7 +1492,7 @@ end)
 **Good**
 
 ```lua
-local DRAW_DISTANCE_SQR = 50000 -- 50k units, squared
+local DRAW_DISTANCE_SQR = 512 ^ 2 -- 512 units
 
 if LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR then return end
 if CamIsVisible(ent:GetPos()) == false then return end
@@ -1458,7 +1519,7 @@ ValvePrinters.CONFIG = {}
 ValvePrinters.playerCount = 0
 
 hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
- ValvePrinters.playerCount = ValvePrinters.playerCount + 1
+	ValvePrinters.playerCount = ValvePrinters.playerCount + 1
 end)
 ```
 
@@ -1469,7 +1530,7 @@ PlayerCount = 0
 Config = {}
 
 hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
- PlayerCount = PlayerCount + 1
+	PlayerCount = PlayerCount + 1
 end)
 ```
 
@@ -1479,7 +1540,7 @@ end)
 local playerCount = 0
 
 hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
- playerCount = playerCount + 1
+	playerCount = playerCount + 1
 end)
 ```
 
@@ -1492,7 +1553,7 @@ local MyAddon = {}
 local playerCount = 0
 
 function MyAddon:GetPlayerCount()
- return playerCount
+	return playerCount
 end
 
 return MyAddon
@@ -1528,12 +1589,12 @@ openssl.hmac.hmac("data", "key")
 
 ```lua
 local function processPlayer(ply)
- if (IsValid(ply) and ply:Alive()) == false then return end
+	if (IsValid(ply) and ply:Alive()) == false then return end
 
- local weapon = ply:GetActiveWeapon()
- if IsValid(weapon) == false then return end
+	local weapon = ply:GetActiveWeapon()
+	if IsValid(weapon) == false then return end
 
- weapon:SetClip1(weapon:Clip1() + 1)
+	weapon:SetClip1(weapon:Clip1() + 1)
 end
 ```
 
@@ -1601,10 +1662,13 @@ end
 **Good, iterators are cheap**
 
 ```lua
-hook.Add("Think", "gmod.one/myaddon/think", function()
+hook.Add("Think", "gmod.one/myaddon/aura-update", function()
 	for ply in player.Iterator() do
-		if IsValid(ply) == false then continue end
-		ply:SetNWVar("gmod.one/myaddon/aura", true)
+		local isFast = ply:GetVelocity():Length() > 150
+
+		if ply:GetNWVar("gmod.one/myaddon/aura") ~= isFast then
+			ply:SetNWVar("gmod.one/myaddon/aura", isFast)
+		end
 	end
 end)
 ```
@@ -1612,9 +1676,13 @@ end)
 **Bad, `player.GetAll()` allocates a new list every frame**
 
 ```lua
-hook.Add("Think", "gmod.one/myaddon/think", function()
-	for _, ply in pairs(player.GetAll()) do
-		ply:SetNWVar("gmod.one/myaddon/aura", true)
+hook.Add("Think", "gmod.one/myaddon/aura-update", function()
+for _, ply in ipairs(player.GetAll()) do
+		local isFast = ply:GetVelocity():Length() > 150
+
+		if ply:GetNWVar("gmod.one/myaddon/aura") ~= isFast then
+			ply:SetNWVar("gmod.one/myaddon/aura", isFast)
+		end
 	end
 end)
 ```
@@ -1678,7 +1746,7 @@ ent:SetTarget(ply)
 **Good**
 
 ```lua
-hook.Add("StartTouch", "gmod.one/myaddon/touch", function(ent, other)
+hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
 	if other:GetClass() ~= "myaddon_pickup" then return end
 
 	SafeRemoveEntityDelayed(other, 0.1)
@@ -1688,7 +1756,7 @@ end)
 **Bad, can crash the server**
 
 ```lua
-hook.Add("StartTouch", "gmod.one/myaddon/touch", function(ent, other)
+hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
 	other:Remove()
 end)
 ```
@@ -1697,7 +1765,7 @@ end)
 
 ## Scale UI, don't hardcode sizes
 
-### Static widths and heights break on other resolutions. Size major elements relative to `ScrW()`/`ScrH()` (cached, see above), and handle resolution changes via `GM:OnScreenSizeChanged` — re-create fonts and materials there too
+### Static widths and heights break on other resolutions. Size major elements relative to `ScrW()`/`ScrH()` — cache these at file scope and refresh them in `GM:OnScreenSizeChanged` (re-create fonts and materials there too)
 
 **Good**
 
@@ -1725,5 +1793,5 @@ PLAYER_PANEL:SetSize(480, 300)
 
 ```lua
 -- Requires permission: https://github.com/example/author (used under MIT)
-local function borrowedHelper() ... end
+local function borrowedHelper() doHelper() end
 ```
