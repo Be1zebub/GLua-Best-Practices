@@ -103,7 +103,6 @@ if x == y then end
 local amount = (quantity * modifier) + baseAmount
 
 -- multiline tables: elements on own lines, indented once, closing bracket alone
--- no trailing commas: { v3 = k, } is wrong
 local tbl = {
 	v1 = c,
 	v2 = d,

@@ -1,0 +1,31 @@
+{
+	// Keep editors aligned with the guide: tabs (4-space stop), clean whitespace
+	"editor.insertSpaces": false,
+	"editor.detectIndentation": false,
+	"editor.tabSize": 4,
+	"editor.indentSize": "tabSize",
+	"files.trimTrailingWhitespace": true,
+	"files.trimFinalNewlines": true,
+	"files.insertFinalNewline": true,
+
+	// GLua flavor + live linting (glualint)
+	"files.associations": {
+		"*.lua": "glua"
+	},
+	"glualint.run": "onType",
+	"glualint.activeLanguages": ["glua", "lua"],
+
+	// StyLua is the formatter of record (repo stylua.toml).
+	"[glua]": {
+		"editor.defaultFormatter": "JohnnyMorganz.stylua",
+		"editor.formatOnSave": true
+	},
+	"[lua]": {
+		"editor.defaultFormatter": "JohnnyMorganz.stylua",
+		"editor.formatOnSave": true
+	},
+	"Lua.format.defaultConfig": {
+		"indent_size": 4,
+		"indent_style": "tabs"
+	}
+}

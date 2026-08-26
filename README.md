@@ -137,7 +137,10 @@ Use the GLuaFixer config from this repository: [`glualint.json`](glualint.json)
 
 ## StyLua
 
-Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing) and intentionally deviates from StyLua's defaults where noted. The config lives in [`stylua.toml`](stylua.toml) at the root of this repository.
+Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing) and intentionally deviates from StyLua's defaults where noted. The config lives in [`stylua.toml`](stylua.toml) at the root of this repository. Enable `formatOnSave` in your editor.
+
+> [!TIP]
+> The VS Code extension has no global formatter defaults ([JohnnyMorganz/StyLua#978](https://github.com/JohnnyMorganz/StyLua/issues/978)). [StyLua-wrapper](https://github.com/Be1zebub/StyLua-wrapper) works around it: point `stylua.styluaPath` at the wrapper and every config-less project gets seeded with your default template until the feature lands upstream.
 
 ---
 
@@ -901,8 +904,6 @@ tbl = {v1 = c, v2 = d, v3 = k, v4 = j, v5 = y}
 tbl = {v1 = v, v2 = d,
 	v3 = k, v4 = j}
 ```
-
-Do not use trailing commas in multiline tables (`{ v5 = y, }` is wrong) — they are a common GLua gotcha and trip up parsers and tooling.
 
 ## Multiline function calls
 

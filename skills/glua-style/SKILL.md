@@ -67,7 +67,7 @@ These rules target beginner-level output and AI agents; experienced developers m
 - Always use double quotes — one style for the whole codebase, no mixing. Escape inner double quotes with backslashes: `"say \"hi\""`. Never use single quotes. For strings with many quotes or line breaks, use long bracket strings (`[[...]]`) instead of escaping everything.
 - Do not use redundant parentheses around conditions. They are acceptable when they make operator precedence clearer.
 - Explicit comparisons: prefer `x == false` / `x ~= true` when the value is guaranteed boolean (e.g. `IsValid`, `ply:Alive())` — it states intent. This is a recommendation, not a requirement: `not x` is idiomatic and fine, especially for nil checks (`not x` catches `nil`, `x == false` does not). Stay consistent.
-- Multiline tables and function calls: elements on their own lines, indented once, closing bracket on its own line. Do not use trailing commas in tables (`{ a = 1, }` is wrong). A multiline table passed as an argument follows the same rules; a short nested table may be passed compactly:
+- Multiline tables and function calls: elements on their own lines, indented once, closing bracket on its own line. A multiline table passed as an argument follows the same rules; a short nested table may be passed compactly:
 
 ```lua
 surface.CreateFont("MyFont", {
