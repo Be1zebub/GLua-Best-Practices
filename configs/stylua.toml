@@ -1,4 +1,5 @@
 column_width = 120
 indent_type = "Tabs"
 quote_style = "ForceDouble"
+call_parentheses = "Always"
 collapse_simple_statement = "ConditionalOnly"

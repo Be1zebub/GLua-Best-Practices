@@ -47,6 +47,7 @@ After installing, ask your agent to write some GLua code — it should automatic
 
 - [**Tooling**](#tooling)
   - [GLuaLint](#glualint)
+  - [StyLua](#stylua)
 
 - [**Spacing**](#spacing)
   - [Around operators](#spaces-around-operators)
@@ -133,14 +134,18 @@ Use GLuaLint (GLuaFixer) as your linter. There are plugins available for most ma
 
 GLuaFixer: <https://github.com/FPtje/GLuaFixer>
 
-Use the GLuaFixer config from this repository: [`glualint.json`](glualint.json)
+Use the GLuaFixer config from this repository: [`configs/glualint.json`](configs/glualint.json)
 
 ## StyLua
 
-Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing) and intentionally deviates from StyLua's defaults where noted. The config lives in [`stylua.toml`](stylua.toml) at the root of this repository. Enable `formatOnSave` in your editor.
+Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing, always-parentheses) and intentionally deviates from StyLua's defaults where noted. The config lives in [`configs/stylua.toml`](configs/stylua.toml). Enable `formatOnSave` in your editor.
 
 > [!TIP]
 > The VS Code extension has no global formatter defaults ([JohnnyMorganz/StyLua#978](https://github.com/JohnnyMorganz/StyLua/issues/978)). [StyLua-wrapper](https://github.com/Be1zebub/StyLua-wrapper) works around it: point `stylua.styluaPath` at the wrapper and every config-less project gets seeded with your default template until the feature lands upstream.
+
+## VS Code
+
+A ready-to-use VS Code settings template is in [`configs/.vscode/settings.json`](configs/.vscode/settings.json) — copy it to your project's `.vscode/settings.json` or merge the relevant keys into your user settings. It enables GLuaFixer on save, sets StyLua as the Lua formatter, and adds `formatOnSave` for `.lua` files.
 
 ---
 
@@ -473,8 +478,7 @@ If your condition is more complicated, consider deferring the logic to another f
 
 ```lua
 local function processItem(item)
-	if IsValid(item) == false then return end
-	if item:IsReady() == false then return end
+	if (IsValid(item) and item:IsReady()) == false then return end
 
 	item:Process()
 end
@@ -678,8 +682,6 @@ local maximumValue = 25
 
 This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
 
-This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
-
 ## Global variables should be written in PascalCase
 
 **Good**
@@ -869,8 +871,7 @@ if playerData.isPremium ~= true then return end
 **Also fine, `not` is idiomatic and reads like English**
 
 ```lua
-if not IsValid(ply) then return end
-if not ply:Alive() then return end
+if not (IsValid(ply) and ply:Alive()) then return end
 ```
 
 > [!NOTE]
@@ -888,7 +889,7 @@ tbl = {
 	v2 = d,
 	v3 = k,
 	v4 = j,
-	v5 = y
+	v5 = y,
 }
 ```
 
@@ -915,7 +916,7 @@ tbl = {v1 = v, v2 = d,
 myFunc(
 	"First arg",
 	secondArg,
-	{third, arg}
+	{third, arg},
 )
 ```
 
@@ -936,7 +937,7 @@ A multiline table argument follows the table rules: elements on new lines, closi
 surface.CreateFont("MyFont", {
 	font = "Arial",
 	size = 13,
-	weight = 500
+	weight = 500,
 })
 ```
 
@@ -945,7 +946,7 @@ surface.CreateFont("MyFont", {
 ```lua
 myFunc("First arg", secondArg, {
 	v1 = firstValue,
-	v2 = secondValue
+	v2 = secondValue,
 })
 ```
 
@@ -1127,7 +1128,7 @@ end
 
 ## Lines should be around 110 characters long at the most
 
-### ~110 is the soft target, 120 is the hard limit enforced by `glualint.json` (`lint_maxLineLength`). Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
+### ~110 is the soft target, 120 is the hard limit enforced by [`configs/glualint.json`](configs/glualint.json) (`lint_maxLineLength`). Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
 
 **Good**
 
@@ -1150,53 +1151,9 @@ if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor(HSVToColo
 
 # Numbers
 
-## Prefer decimals with leading 0s
+## Format numbers cleanly
 
-### While you can omit a zero in decimals in the range of 0-1, it's an antipattern and a one-off exception when compared to decimals outside of said range
-
-**Good**
-
-```lua
-local num = 0.69
-```
-
-**Bad, while the 0 is implied, it can make it harder to parse at a glance**
-
-```lua
-local num = .69
-```
-
-## Prefer whole numbers without leading 0s
-
-### Lua numbers can technically be prefixed with as many 0s as you'd like, but in most cases it's completely unnecessary
-
-**Good**
-
-```lua
-local factor = 420
-```
-
-**Bad, just why?**
-
-```lua
-local factor = 00420
-```
-
-## Prefer decimals with no trailing 0s
-
-### Except in cases where the trailing 0s make it easier to understand the values (e.g. when you have a column of configurable decimals with varying precision), there is no reason to include them and could confuse the reader
-
-**Good**
-
-```lua
-local decimal = 0.2
-```
-
-**Bad**
-
-```lua
-local decimal = 0.200
-```
+Prefer decimals with a leading zero (`0.69` not `.69`), whole numbers without leading zeros (`420` not `00420`), and no trailing zeros (`0.2` not `0.200`) — unless trailing zeros convey precision in a column of configurable values.
 
 ---
 
@@ -1281,8 +1238,6 @@ end
 
 **Good, uses `print`'s vararg feature with string casting and auto-spacing**
 
-As an added benefit, it's also able to be split by newlines for easier reading
-
 ```lua
 local function botDebugInfo(bot)
 	print(
@@ -1295,43 +1250,6 @@ local function botDebugInfo(bot)
 	)
 end
 ```
-
-> [!WARNING]  
-> The only downside to printing this way is that a tab character is inserted between each entry.
-> This is fine if you're only printing a couple of values, but can get difficult to follow if you're printing multiple values.
->
-> <details>
-> <summary>You can mitigate this issue by using spacer characters:</summary>
-> <br>
->
-> ```lua
-> local function botDebugInfo(bot)
-> 	print(
-> 		bot,
-> 		"Health:", bot:Health(), "|",
-> 		"Pos:", bot:GetPos(), "|",
-> 		"Alive:", bot:Alive(), "|",
-> 		"Weapon:", bot:GetActiveWeapon(), "|",
-> 		"Value:", bot:GetNWVar("test")
-> 	)
-> end
-> ```
->
-> With spacers:
->
-> ```
-> Player [1][Bot01]   Health:     100 |   Pos:        -642.174744 445.843323 -151.074295  |   Alive:      true        |   Weapon:     Weapon [193][weapon_crowbar]        |   Value:      nil
-> ```
->
-> Without spacers:
->
-> ```
-> Player [1][Bot01]   Health:     100 Pos:        -5225.150391 1630.958984 -95.968750 Alive:      true        Weapon:     Weapon [193][weapon_crowbar]        Value:      nil
-> ```
->
-> </details>
-
-<br>
 
 ### Use `string.format` when you need control over the output
 
@@ -1495,8 +1413,10 @@ end)
 ```lua
 local DRAW_DISTANCE_SQR = 512 ^ 2 -- 512 units
 
-if LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR then return end
-if CamIsVisible(ent:GetPos()) == false then return end
+if
+    LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR or
+    CamIsVisible(ent:GetPos()) == false
+then return end
 ```
 
 <br>
@@ -1510,6 +1430,8 @@ if CamIsVisible(ent:GetPos()) == false then return end
 ### 2. Preferably a single global per addon — soft cap of 5
 
 ### 3. Keep addon data inside the namespace table instead of separate globals
+
+### 4. Use `local function` for file-internal helpers; `function ValvePrinters.Foo()` (global) only when other files need to call it
 
 **Good, a single unique namespace global**
 
@@ -1558,6 +1480,37 @@ function MyAddon:GetPlayerCount()
 end
 
 return MyAddon
+```
+
+**Good, file-internal helpers are always local**
+
+```lua
+local function validateInput(data)
+	if type(data) ~= "table" or data.id == nil then return false end
+
+	return true
+end
+
+local function processRequest(ply, data)
+	if validateInput(data) == false then return end
+
+	-- do the real work
+end
+
+-- only hooks and public functions are global
+hook.Add("PlayerUse", "gmod.one/myaddon/use-gate", function(ply, ent)
+	processRequest(ply, ent)
+end)
+```
+
+**Bad, unnecessary global function — nothing outside this file calls it**
+
+```lua
+function validateInput(data)  -- should be local
+	if type(data) ~= "table" or data.id == nil then return false end
+
+	return true
+end
 ```
 
 <br>
@@ -1729,8 +1682,7 @@ end
 **Good**
 
 ```lua
-if ent:GetClass() ~= "myaddon_turret" then return end
-if ply:IsAdmin() == false then return end
+if ent:GetClass() ~= "myaddon_turret" or ply:IsAdmin() == false then return end
 
 ent:SetTarget(ply)
 ```

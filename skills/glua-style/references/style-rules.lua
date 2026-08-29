@@ -106,27 +106,27 @@ local amount = (quantity * modifier) + baseAmount
 local tbl = {
 	v1 = c,
 	v2 = d,
-	v3 = k
+	v3 = k,
 }
 
 -- multiline table as an argument: elements on new lines, closing bracket alone
 surface.CreateFont("MyFont", {
 	font = "Arial",
 	size = 13,
-	weight = 500
+	weight = 500,
 })
 
 -- short nested table/argument passed compactly
 myFunc("First arg", secondArg, {
 	v1 = firstValue,
-	v2 = secondValue
+	v2 = secondValue,
 })
 
 -- multiline function calls: same as tables
 myFunc(
 	"First arg",
 	secondArg,
-	{third, arg}
+	{third, arg},
 )
 
 -- return early
