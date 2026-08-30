@@ -2,7 +2,8 @@
 -- An example file that follows the GLua Best Practices.
 -- Demonstrates: hook naming, net messages, timers, early returns,
 -- file-local state, no unnecessary IsValid checks, print varargs,
--- hot-global localization, server-side net registration.
+-- hot-global localization, server-side net registration,
+-- per-player rate limiting of client-triggered messages.
 -- Client-side net receivers are omitted for brevity - this is a style
 -- example, not a complete addon. In a real addon the server-only hooks,
 -- receivers and timers below would live in a server file (see the realm
@@ -13,6 +14,7 @@ local tableCount = table.Count
 
 local HEARTBEAT_INTERVAL = 60
 local GREET_DELAY = 5
+local REQUEST_COOLDOWN = 1
 
 if SERVER then
 	util.AddNetworkString("gmod.one/myaddon/player-count")
@@ -21,6 +23,7 @@ end
 
 local playerCount = 0
 local trackedPlayers = {}
+local nextRequest = {}
 
 local function refreshPlayerCount()
 	playerCount = tableCount(trackedPlayers)
@@ -28,6 +31,7 @@ end
 
 local function untrackPlayer(ply)
 	trackedPlayers[ply] = nil
+	nextRequest[ply] = nil
 	refreshPlayerCount()
 end
 
@@ -55,7 +59,9 @@ hook.Add("PlayerDisconnected", "gmod.one/myaddon/untrack-players", untrackPlayer
 
 net.Receive("gmod.one/myaddon/request-count", function(_, ply)
 	if playerCount == 0 then return end
+	if (nextRequest[ply] or 0) > CurTime() then return end
 
+	nextRequest[ply] = CurTime() + REQUEST_COOLDOWN
 	sendPlayerCount(ply)
 end)
 

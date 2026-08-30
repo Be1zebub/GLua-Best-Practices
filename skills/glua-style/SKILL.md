@@ -29,7 +29,8 @@ These rules target beginner-level output and AI agents; experienced developers m
 - Indent with tabs (4-space tab stop). Never use spaces for indentation.
 - You may use an extra indentation level to visually group code between paired calls (e.g. `cam_Start3D`/`cam_End3D`, `render.PushRenderTarget`/`render.PopRenderTarget`).
 - Put spaces around binary operators: `a + b`, never `a+b`.
-- Do not put spaces inside parentheses or curly braces: `(3 * myFunc())`, `{5, {}}`. Empty pairs stay tight: `myFunc()`. This matches modern formatters (e.g. StyLua); the spaced style (`( x )`) is a legacy convention that breaks with autoformatters.
+- Never put spaces inside parentheses: `(3 * myFunc())`, not `( 3 * myFunc() )`. Empty pairs stay tight: `myFunc()`. The spaced style is a legacy convention that breaks with autoformatters.
+- Prefer compact curly braces: write `{5, {}}`. This one is a preference, not a requirement — the repo formatter rewrites tables as `{ 5, {} }` and cannot be configured otherwise, so both forms occur in conforming code.
 - Put a space after commas: `myFunc(10, {3, 5})`.
 - Do not put spaces inside square brackets: `tab[5]`, `tab[5 * 3]`.
 - Put a single space after comment markers and before inline comments: `-- comment`, `local a = 3 -- comment`.
@@ -67,19 +68,25 @@ These rules target beginner-level output and AI agents; experienced developers m
 - Always use double quotes — one style for the whole codebase, no mixing. Escape inner double quotes with backslashes: `"say \"hi\""`. Never use single quotes. For strings with many quotes or line breaks, use long bracket strings (`[[...]]`) instead of escaping everything.
 - Do not use redundant parentheses around conditions. They are acceptable when they make operator precedence clearer.
 - Explicit comparisons: prefer `x == false` / `x ~= true` when the value is guaranteed boolean (e.g. `IsValid`, `ply:Alive())` — it states intent. This is a recommendation, not a requirement: `not x` is idiomatic and fine, especially for nil checks (`not x` catches `nil`, `x == false` does not). Stay consistent.
-- Multiline tables and function calls: elements on their own lines, indented once, closing bracket on its own line. A multiline table passed as an argument follows the same rules; a short nested table may be passed compactly:
+- Multiline tables and function calls: elements on their own lines, indented once, closing bracket on its own line. A multiline table passed as an argument follows the same rules; a short nested table may be passed compactly. Multiline tables keep a trailing comma after the last element (StyLua adds it automatically); argument lists must not have one — a comma before `)` is a syntax error:
 
 ```lua
 surface.CreateFont("MyFont", {
 	font = "Arial",
 	size = 13,
-	weight = 500
+	weight = 500,
 })
 
 myFunc("First arg", secondArg, {
 	v1 = firstValue,
-	v2 = secondValue
+	v2 = secondValue,
 })
+
+myFunc(
+	"First arg",
+	secondArg,
+	{third, arg}
+)
 ```
 - Return early from functions instead of nesting.
 - Pull magic numbers into named variables. This applies to bare literals in logic (conditions, arithmetic, calculations). Configuration data grouped in named config tables/constants (prices, timings, limits) is not magic.
@@ -102,15 +109,16 @@ myFunc("First arg", secondArg, {
 - Do not call `tostring` on values that are already coerced (e.g. numbers in concatenation).
 - Globals: use them deliberately. One namespace global per addon with the org name embedded (`ValvePrinters = ValvePrinters or {}`), soft cap of 5, addon data kept inside the namespace table. Keep state file-local when nothing outside the file needs it; a module return is the preferred way to share values when sharing is actually needed. Use `local function` for file-internal helpers; global `function ValvePrinters.Foo()` only when other files need to call it.
 - Destructure `require` results: `local hmac = require("openssl").hmac.hmac`.
-- Prefer stable APIs over ones still marked experimental: avoid the `GetNW2Var`/`SetNW2Var` family entirely (GmodStore disallows it, see garrysmod-issues #5455; the API has been marked experimental for years and may change without notice) — use the stable `GetNWVar`/`SetNWVar` counterparts. Avoid deprecated APIs in new code: `umsg` (use `net`), `self.Owner` (use `GetOwner()`), `self.Weapon` in SWEPs (it is the SWEP). Prefer the `net` library over network variables; NWVars are for data read every frame where a net message is impractical.
+- Prefer stable APIs over ones still marked experimental: avoid the `GetNW2Var`/`SetNW2Var` family entirely (GmodStore disallows it, see garrysmod-issues #5455; the API has been marked experimental for years and may change without notice) — use the stable typed counterparts (`GetNWInt`/`SetNWInt`, `GetNWBool`/`SetNWBool`, `GetNWString`/`SetNWString`, `GetNWFloat`, `GetNWEntity`, `GetNWAngle`, `GetNWVector`). There is no generic `SetNWVar` — the stable family is typed by design. Avoid deprecated APIs in new code: `umsg` (use `net`), `self.Owner` (use `GetOwner()`), `self.Weapon` in SWEPs (self is already a weapon, dont need self.Weapon). Prefer the `net` library over network variables; NWVars are for data read every frame where a net message is impractical.
 - Keep nesting depth at three levels or fewer. If a function can't stay flat, split it into several compact sub-functions, each doing one thing.
 - Localize frequently used globals at the top of hot files (Think hooks, render loops, tick): `local IsValid = IsValid`, `local RealTime = RealTime`. This skips global table lookups on every call. Verify hot paths with a profiler first and localize what it flags, not everything. LuaJIT caps upvalues per function at 60 — don't overdo it.
 - Cache objects (`Color`, `Material`, `Vector`, `Angle`) once at file scope — never construct them per frame in `DrawHUD`, `Think` or render loops. Add a `DistToSqr` distance check before world-space (3d2d) drawing, plus a visibility check (`CamIsVisible`) where it matters.
 - Register net messages with `util.AddNetworkString` only on the server, at the top of the file or in init — never inside hooks or dynamic functions.
 - Networking: prefer typed writers (`net.WriteUInt`, `net.WriteInt`, `net.WriteFloat`) over `net.WriteType`/`net.WriteTable` (expensive). Send references (keys), not data the client already has; never send data the client doesn't use. Rate-limit player-triggered messages server-side (per-player cooldown); debounce client-side before `net.SendToServer()`; validate incoming types, minimize client-to-server traffic, and keep all authoritative checks server-side — never use `SendLua`/`BroadcastLua`, always verify the sender in `net.Receive`. Never write DataTable vars or send net messages from per-frame hooks (`Think`, `Move`) — update on change, not per frame.
-- Iteration: prefer `ipairs` or a numeric `for i = 1, #t` loop over `pairs` on sequential numeric tables (~4x faster). Use keyed lookup tables (`{["admin"] = true}`) over `table.HasValue` scans. Never loop `player.GetAll()`/`ents.GetAll()` in Think hooks — use `player.Iterator()`/`ents.Iterator()` or cache the list and refresh on spawn/disconnect.
+- Iteration: prefer `ipairs` or a numeric `for i = 1, #t` loop over `pairs` on sequential numeric tables (~4x faster). Use keyed lookup tables (`{["admin"] = true}`) over `table.HasValue` scans. Never loop `player.GetAll()`/`ents.GetAll()` in Think hooks — use `player.Iterator()`/`ents.Iterator()` or cache the list and refresh on spawn/disconnect. Both iterators behave like `ipairs`: write `for _, ply in player.Iterator() do` — the first loop variable is the numeric index, not the player.
 - Cap tables that grow with unbounded input (logs, caches) — implicitly by player count or explicitly with a max size.
-- Code safety: validate data state and permissions before risky operations; never remove entities or change `PhysObject` inside touch/collision hooks — use `SafeRemoveEntityDelayed`.
+- Code safety: validate data state and permissions before risky operations; never remove entities or change `PhysObject` inside touch/collision hooks — use `SafeRemoveEntityDelayed`. Touch and collision callbacks are `ENTITY:` methods (`function ENT:StartTouch(other)`), not `hook.Add` events.
+- Error handling: do not wrap code in `pcall` by default. A Lua error in GMod does not crash the process — it prints to console and aborts only the current call. Use `pcall` only where the function must be guaranteed to complete (a loop where one failing item must not abort the rest, a risky step followed by mandatory cleanup) or for narrow cases: parsing untrusted input, calling foreign callbacks, touching a third-party API that may be absent. Always report a caught error with `ErrorNoHalt`/`ErrorNoHaltWithStack` — never swallow it. Use `ProtectedCall(func, ...)` when a success flag is enough and the error should still be printed.
 - Scale UI: no hardcoded pixel sizes for major elements — use `ScrW()`/`ScrH()` proportions (cache them at file scope, refresh in `GM:OnScreenSizeChanged`) and handle `GM:OnScreenSizeChanged`, re-creating fonts/materials there.
 - Credit borrowed code: comment the author and make sure you have permission for commercial use.
 - Respect realm separation: never write `if SERVER then return end` at the top of a file — use file placement instead. `lua/autorun/*.lua` loads on both realms, `autorun/server/*` only on the server, `autorun/client/*` only on the client. Exactly one autorun file per addon (never a shared path like `lua/autorun/init.lua` — VFS loads only one of colliding paths; use a unique name), limited to loading other files; keep all files inside your own uniquely named folder — when integrating with another addon, write only your own uniquely named file into its module folder. Avoid massive megafiles — split into logical modules. Shared files are included on both sides (`AddCSLuaFile` + `include`); server-only files must never be added via `AddCSLuaFile` (it leaks server code to scriptkiddies). Avoid heavy `if SERVER`/`CLIENT` branching in shared code — split the logic into realm-specific files when it diverges.
@@ -118,7 +126,7 @@ myFunc("First arg", secondArg, {
 ## Checklist (verify before finishing)
 
 - [ ] Tab indentation, no space-indented blocks
-- [ ] No spaces inside parens/braces (`f(x)`, `{5, {}}`); no spaces in `[]`
+- [ ] No spaces inside parens (`f(x)`) or square brackets (`tab[5]`); compact braces preferred (`{5, {}}`)
 - [ ] Double quotes only, escaped when needed
 - [ ] No GMod operators or GMod comments; `continue` only in plain loops
 - [ ] Net messages registered server-side at init; no `if SERVER then return end` at file top
@@ -136,3 +144,4 @@ myFunc("First arg", secondArg, {
 - [ ] Net: typed writers, rate limiting + validation, server-side authority
 - [ ] No deprecated APIs (umsg, self.Owner, self.Weapon); no NW2Var
 - [ ] Code safety: SafeRemoveEntityDelayed in touch/collision hooks; state validated
+- [ ] `pcall` only where completion must be guaranteed; errors logged, never swallowed

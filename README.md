@@ -14,7 +14,7 @@ Feel free to use these guidelines as you see fit! The most important principle i
 
 # For AI Agents
 
-This repository ships a **SKILL** for AI coding agents (OpenCode, Claude Code, Codex). It makes the guidelines visible to agents in every project: the skill's `name` and `description` are always provided to the agent, while the full rules are loaded on demand when the agent decides they are relevant.
+This repository ships a **SKILL** for AI coding agents (OpenCode, Claude Code, Codex, Cursor). It makes the guidelines visible to agents in every project: the skill's `name` and `description` are always provided to the agent, while the full rules are loaded on demand when the agent decides they are relevant.
 
 The skill lives in [`skills/glua-style/`](skills/glua-style/SKILL.md) and contains:
 
@@ -32,6 +32,12 @@ Copy the `skills/glua-style/` folder into your agent's skills directory:
 - **OpenCode** (per project): `.opencode/skills/`
 - **Claude Code** (user-wide): `~/.claude/skills/`
 - **Claude Code** (per project): `.claude/skills/`
+- **Codex** (user-wide): `~/.codex/skills/`
+- **Codex** (per project): `.codex/skills/`
+- **Cursor** (user-wide): `~/.cursor/skills/`
+- **Cursor** (per project): `.cursor/skills/`
+
+Cursor also reads the cross-tool `~/.agents/skills/` and `.agents/skills/` locations, plus the Claude Code and Codex directories listed above — one copy usually covers several agents at once.
 
 ```bash
 cp -r skills/glua-style ~/.config/opencode/skills/
@@ -48,6 +54,7 @@ After installing, ask your agent to write some GLua code — it should automatic
 - [**Tooling**](#tooling)
   - [GLuaLint](#glualint)
   - [StyLua](#stylua)
+  - [VS Code](#vs-code)
 
 - [**Spacing**](#spacing)
   - [Around operators](#spaces-around-operators)
@@ -84,7 +91,7 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Constants](#constants-should-be-written-in-screaming_snake)
   - [Globals](#global-variables-should-be-written-in-pascalcase)
   - [Table keys](#table-keys)
-  - [Methods](#methods-for-objects-should-be-written-in-pascalcase)
+  - [Methods](#methods-and-library-functions-should-be-written-in-pascalcase)
   - [Throwaway variable](#use-_-as-a-variable-to-throwaway-values-that-will-not-be-used)
   - [Hooks](#hook-naming)
 
@@ -100,7 +107,7 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Existing constants](#make-use-of-existing-constants-where-possible)
   - [Long Conditions](#unnecessarily-long-conditions-should-be-avoided)
   - [Line length](#lines-should-be-around-110-characters-long-at-the-most)
-  - [Explicit comparisons](#prefer-explicit-comparisons-over-not)
+  - [Explicit comparisons](#prefer-explicit-comparisons-when-the-value-is-guaranteed-boolean)
   - [Return early](#return-early-from-functions)
 
 - [**Numbers**](#numbers)
@@ -121,6 +128,7 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Iterator](#choose-the-right-iterator)
   - [Table caps](#cap-tables-that-grow-with-unbounded-input)
   - [Code safety](#code-safety)
+  - [Error handling](#dont-wrap-code-in-pcall-by-default)
   - [UI scaling](#scale-ui-dont-hardcode-sizes)
   - [Borrowed code](#credit-borrowed-code)
 
@@ -143,9 +151,23 @@ Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the 
 > [!TIP]
 > The VS Code extension has no global formatter defaults ([JohnnyMorganz/StyLua#978](https://github.com/JohnnyMorganz/StyLua/issues/978)). [StyLua-wrapper](https://github.com/Be1zebub/StyLua-wrapper) works around it: point `stylua.styluaPath` at the wrapper and every config-less project gets seeded with your default template until the feature lands upstream.
 
+> [!IMPORTANT]
+> Do not set `syntax` in `stylua.toml`. StyLua has no GLua mode ([#930](https://github.com/JohnnyMorganz/StyLua/issues/930), open since 2024), and no single dialect fits: `syntax = "LuaJIT"` — technically the correct one for GMod — fails on every `continue`, while `syntax = "Luau"`, the only mode that accepts `continue`, fails on `goto` labels. GLua formats **only** in the default `All` mode, and only because that union happens to include the Luau grammar, where `continue` is a keyword. Leave it unset.
+
+Two consequences of running StyLua on GLua are worth knowing up front. It rewrites every table into the spaced style (`{ 5, {} }`), so with `formatOnSave` enabled GLuaLint will report `lint_spaceBetweenBraces` warnings on code the formatter just produced — see the warning under [No spaces inside parentheses and curly braces](#no-spaces-inside-parentheses-and-curly-braces). And it adds a trailing comma to every multiline table, which is why the guide keeps them (they are a syntax error in argument lists — see [Multiline function calls](#multiline-function-calls)).
+
 ## VS Code
 
 A ready-to-use VS Code settings template is in [`configs/.vscode/settings.json`](configs/.vscode/settings.json) — copy it to your project's `.vscode/settings.json` or merge the relevant keys into your user settings. It enables GLuaFixer on save, sets StyLua as the Lua formatter, and adds `formatOnSave` for `.lua` files.
+
+The template depends on three extensions:
+
+- [StyLua](https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.stylua) — the formatter both language sections point at
+- [vscode-glualint](https://marketplace.visualstudio.com/items?itemName=goz3rr.vscode-glualint) — the linter behind the `glualint.*` keys
+- [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced) — registers the `glua` language id
+
+> [!WARNING]
+> GLua Enhanced is a hard requirement for the `files.associations` block. Without it, `*.lua` files are mapped to a language that does not exist, so neither the `[glua]` nor the `[lua]` section applies and `formatOnSave` silently stops working. If you don't want that extension, drop the `files.associations` block from the template.
 
 ---
 
@@ -167,7 +189,7 @@ local x = a* b+c
 
 ## No spaces inside parentheses and curly braces
 
-### The compact style (`f(x)`, `{5, {}}`) matches modern formatters (e.g. StyLua). The spaced style (`f( x )`) is a legacy convention that bloats the code and breaks with autoformatters
+### The compact style (`f(x)`, `{5, {}}`) keeps the code tight. For parentheses and square brackets it matches modern formatters (e.g. StyLua) and is a requirement; for curly braces it is a preference (see the warning below). The spaced style (`f( x )`) is a legacy convention that bloats the code and breaks with autoformatters
 
 **Good**
 
@@ -182,6 +204,9 @@ local data = {5, {}}
 local x = ( 3 * myFunc() ) + 5
 local data = { 5, {} }
 ```
+
+> [!WARNING]
+> StyLua breaks this rule for curly braces: it always formats tables as `{ 5, {} }` and offers no option to disable it. The `brace_spacing` PR ([#628](https://github.com/JohnnyMorganz/StyLua/pull/628)) has been open since 2022 with no sign of being merged. Until that changes, treat compact braces as **preferred, not required** — and expect `formatOnSave` to undo them. Parentheses and square brackets are unaffected: StyLua agrees with the guide there.
 
 ## Spaces after commas
 
@@ -537,12 +562,14 @@ If you need to modify the returned values, pack them explicitly instead of copyi
 local originalFunc = someLib.DoSomething
 
 function someLib.DoSomething(...)
-	local results = table.pack(originalFunc(...))
+	local results, count = table.Pack(originalFunc(...))
 	results[1] = transform(results[1])
 
-	return table.unpack(results, 1, results.n)
+	return unpack(results, 1, count)
 end
 ```
+
+GMod runs on LuaJIT (Lua 5.1): `table.pack` and `table.unpack` do not exist. Use GMod's `table.Pack` — it returns the table *and* the number of packed items — together with the global `unpack`. Keep the count: `#results` stops at the first `nil`, so a return list with holes or trailing `nil`s would be truncated.
 
 ---
 
@@ -568,7 +595,7 @@ if SERVER then return end
 **Good, each file is only loaded where it's needed**
 
 ```lua
--- myaddon/autorun/myaddon.lua
+-- lua/autorun/myaddon.lua
 local load = {
 	cl = SERVER and AddCSLuaFile or include,
 	sv = SERVER and include or function() end,
@@ -680,7 +707,7 @@ category_name = "nothing"
 local maximumValue = 25
 ```
 
-This applies to both local and global constants — a global constant is still a constant: `MAX_PLAYERS = 32`, not `MaxPlayers = 32`.
+See also: [Globals](#global-variables-should-be-written-in-pascalcase) for where the line between a global constant and a mutable global runs.
 
 ## Global variables should be written in PascalCase
 
@@ -916,9 +943,12 @@ tbl = {v1 = v, v2 = d,
 myFunc(
 	"First arg",
 	secondArg,
-	{third, arg},
+	{third, arg}
 )
 ```
+
+> [!IMPORTANT]
+> Trailing commas are legal in table constructors but **not** in argument lists — a trailing comma before `)` is a syntax error. StyLua adds one to every multiline table automatically, so the two cases look inconsistent on purpose.
 
 **Bad, this indentation is inconsistent (and objectively wrong)**
 
@@ -1232,7 +1262,7 @@ end)
 
 ```lua
 local function botDebugInfo(bot)
-	print(tostring(bot) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring(bot:GetPos()) .. " Alive: " .. tostring(bot:Alive()) .. " Weapon: " .. tostring(bot:GetActiveWeapon()) .. " Value: " .. tostring(bot:GetNWVar("test")))
+	print(tostring(bot) .. "  Health: " .. bot:Health() .. " Pos: " .. tostring(bot:GetPos()) .. " Alive: " .. tostring(bot:Alive()) .. " Weapon: " .. tostring(bot:GetActiveWeapon()) .. " Value: " .. tostring(bot:GetNWString("test")))
 end
 ```
 
@@ -1246,7 +1276,7 @@ local function botDebugInfo(bot)
 		"Pos:", bot:GetPos(),
 		"Alive:", bot:Alive(),
 		"Weapon:", bot:GetActiveWeapon(),
-		"Value:", bot:GetNWVar("test")
+		"Value:", bot:GetNWString("test")
 	)
 end
 ```
@@ -1300,9 +1330,11 @@ end
 **Good, uses the stable NWVar family**
 
 ```lua
-local value = ent:GetNWVar("my_key")
-ent:SetNWVar("my_key", value)
+local value = ent:GetNWInt("my_key")
+ent:SetNWInt("my_key", value)
 ```
+
+The stable family is **typed** — `SetNWInt`, `SetNWFloat`, `SetNWBool`, `SetNWString`, `SetNWEntity`, `SetNWAngle`, `SetNWVector` — and that is the point: there is no generic `SetNWVar`, you pick the type up front. `SetNW2Var` accepts anything, which is exactly the flexibility that keeps it experimental.
 
 **Bad, `GetNW2Var`/`SetNW2Var` have been marked experimental for a long time**
 
@@ -1331,7 +1363,7 @@ umsg.End()
 ```
 
 ### Network variables are the exception, not the default
-  Prefer sending data with the `net` library. Network variables (`SetNWVar` and friends) are for data that is read frequently and must be available instantly (e.g. entity state the client reads every frame); use them only when it's genuinely better than a net message. NW2Var stays banned entirely.
+  Prefer sending data with the `net` library. Network variables (`SetNWInt`, `SetNWBool` and friends) are for data that is read frequently and must be available instantly (e.g. entity state the client reads every frame); use them only when it's genuinely better than a net message. NW2Var stays banned entirely.
 
 <br>
 
@@ -1370,7 +1402,7 @@ local plyHealth = PLAYER.Health
 local lowHealth = {}
 
 hook.Add("Think", "gmod.one/myaddon/low-health-scan", function()
-	for ply in player.Iterator() do
+	for _, ply in player.Iterator() do
 		lowHealth[ply] = plyHealth(ply) < 25
 	end
 end)
@@ -1414,8 +1446,8 @@ end)
 local DRAW_DISTANCE_SQR = 512 ^ 2 -- 512 units
 
 if
-    LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR or
-    CamIsVisible(ent:GetPos()) == false
+	LocalPlayer():GetPos():DistToSqr(ent:GetPos()) > DRAW_DISTANCE_SQR or
+	CamIsVisible(ent:GetPos()) == false
 then return end
 ```
 
@@ -1617,25 +1649,27 @@ end
 
 ```lua
 hook.Add("Think", "gmod.one/myaddon/aura-update", function()
-	for ply in player.Iterator() do
+	for _, ply in player.Iterator() do
 		local isFast = ply:GetVelocity():Length() > 150
 
-		if ply:GetNWVar("gmod.one/myaddon/aura") ~= isFast then
-			ply:SetNWVar("gmod.one/myaddon/aura", isFast)
+		if ply:GetNWBool("gmod.one/myaddon/aura") ~= isFast then
+			ply:SetNWBool("gmod.one/myaddon/aura", isFast)
 		end
 	end
 end)
 ```
 
+`player.Iterator()` returns the same three values as `ipairs` — iterator, cached table, start index — so the loop needs both variables: the first one is the numeric index, the second is the player.
+
 **Bad, `player.GetAll()` allocates a new list every frame**
 
 ```lua
 hook.Add("Think", "gmod.one/myaddon/aura-update", function()
-for _, ply in ipairs(player.GetAll()) do
+	for _, ply in ipairs(player.GetAll()) do
 		local isFast = ply:GetVelocity():Length() > 150
 
-		if ply:GetNWVar("gmod.one/myaddon/aura") ~= isFast then
-			ply:SetNWVar("gmod.one/myaddon/aura", isFast)
+		if ply:GetNWBool("gmod.one/myaddon/aura") ~= isFast then
+			ply:SetNWBool("gmod.one/myaddon/aura", isFast)
 		end
 	end
 end)
@@ -1694,25 +1728,72 @@ ent:SetTarget(ply)
 ```
 
 ### Entity removal and physics in touch/collision hooks
-  Removing entities or changing physics objects inside `Touch`/`StartTouch`/collision hooks can crash the server. Use `SafeRemoveEntityDelayed`, never call `Remove()` synchronously, and don't touch `PhysObject` from these hooks:
+  Removing entities or changing physics objects inside `Touch`/`StartTouch`/collision hooks can crash the server. Use `SafeRemoveEntityDelayed`, never call `Remove()` synchronously, and don't touch `PhysObject` from these hooks. These are `ENTITY:` callbacks (`ENTITY:StartTouch`, `ENTITY:Touch`, `ENTITY:EndTouch`, `ENTITY:PhysicsCollide`) — you define them on the entity table, not through `hook.Add`, so there is no hook identifier to name:
 
 **Good**
 
 ```lua
-hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
+-- lua/entities/myaddon_collector/init.lua
+local SAFE_REMOVE_DELAY = 0 -- you can keep it as 0, it means: remove entity in next tick.
+
+function ENT:StartTouch(other)
 	if other:GetClass() ~= "myaddon_pickup" then return end
 
-	SafeRemoveEntityDelayed(other, 0.1)
-end)
+	SafeRemoveEntityDelayed(other, SAFE_REMOVE_DELAY)
+end
 ```
 
 **Bad, can crash the server**
 
 ```lua
-hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
+function ENT:StartTouch(other)
 	other:Remove()
+end
+```
+
+<br>
+
+## Don't wrap code in `pcall` by default
+
+### A Lua error in GMod does not crash the process — it prints the error to the console and aborts only the current call (that hook, that callback, that timer tick). The next call runs as if nothing happened. Wrapping code in `pcall` "so it won't crash" buys nothing and costs you the stack trace
+
+An error swallowed by a `pcall` is a bug nobody will ever see — including you.
+
+**Bad, hides the stack trace and protects against nothing**
+
+```lua
+hook.Add("PlayerSpawn", "gmod.one/myaddon/loadout", function(ply)
+	pcall(function()
+		giveLoadout(ply)
+	end)
 end)
 ```
+
+**Good, let it error — you get the trace and fix the cause**
+
+```lua
+hook.Add("PlayerSpawn", "gmod.one/myaddon/loadout", function(ply)
+	giveLoadout(ply)
+end)
+```
+
+### Use `pcall` where completion must be guaranteed
+  The real use case is a function that must reach its end regardless of one failing step: a loop where one bad record must not abort the remaining ones, or a risky operation followed by mandatory cleanup. The other legitimate cases are narrow and specific — parsing untrusted input (`util.JSONToTable` on player-supplied data), calling callbacks you don't own, and touching a third-party addon's API that may not be installed.
+
+**Good, one bad record must not abort the whole save**
+
+```lua
+for _, ply in player.Iterator() do
+	local ok, err = pcall(savePlayerData, ply)
+
+	if ok == false then
+		ErrorNoHalt("myaddon: failed to save " .. ply:SteamID64() .. ": " .. tostring(err) .. "\n")
+	end
+end
+```
+
+### Never swallow what you catch
+  A `pcall` with an empty handler is worse than no `pcall` at all. Report the error with `ErrorNoHalt` (message only) or `ErrorNoHaltWithStack` (message plus a stack trace) — neither breaks out of the current call stack. If all you need is a success flag, `ProtectedCall(func, ...)` is the better tool: it runs the function like `pcall`, but the error is still printed and still goes through the normal error handler (`GM:OnLuaError`), so nothing is hidden.
 
 <br>
 

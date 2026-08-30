@@ -1,6 +1,8 @@
 # Inverse set: deny everything, allow only release artifacts.
 /*
 !/.gitignore
+!/.editorconfig
+!/LICENSE
 !/README.md
 !/configs/
 !/configs/**

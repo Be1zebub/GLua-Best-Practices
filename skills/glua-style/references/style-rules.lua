@@ -122,11 +122,12 @@ myFunc("First arg", secondArg, {
 	v2 = secondValue,
 })
 
--- multiline function calls: same as tables
+-- multiline function calls: same as tables, but no trailing comma -
+-- a comma before ) is a syntax error (legal in table constructors only)
 myFunc(
 	"First arg",
 	secondArg,
-	{third, arg},
+	{third, arg}
 )
 
 -- return early
@@ -278,16 +279,31 @@ net.Start("gmod.one/myaddon/shot-fired")
 net.WriteUInt(amount, 16)
 net.Send(ply)
 
--- code safety: validate state; SafeRemoveEntityDelayed in touch/collision hooks
-hook.Add("StartTouch", "gmod.one/myaddon/pickup-collect", function(ent, other)
+-- code safety: validate state; SafeRemoveEntityDelayed in touch/collision hooks.
+-- touch/collision callbacks are ENTITY: methods, not hook.Add events
+local SAFE_REMOVE_DELAY = 0 -- you can keep it as 0, it means: remove entity in next tick.
+
+function ENT:StartTouch(other)
 	if other:GetClass() ~= "myaddon_pickup" then return end
 
-	SafeRemoveEntityDelayed(other, 0.1)
-end)
+	SafeRemoveEntityDelayed(other, SAFE_REMOVE_DELAY)
+end
 
--- hot loops: player.Iterator() instead of player.GetAll() in Think
-for ply in player.Iterator() do
+-- hot loops: player.Iterator() instead of player.GetAll() in Think.
+-- Iterator() returns the same three values as ipairs - index first, player second
+for _, ply in player.Iterator() do
 	if IsValid(ply) == false then continue end
+end
+
+-- error handling: no pcall by default - a Lua error prints to console and aborts
+-- only the current call, it does not crash the process. Use pcall only where the
+-- function must complete anyway, and always report what you catch
+for _, ply in player.Iterator() do
+	local ok, err = pcall(savePlayerData, ply)
+
+	if ok == false then
+		ErrorNoHalt("myaddon: failed to save " .. ply:SteamID64() .. ": " .. tostring(err) .. "\n")
+	end
 end
 
 -- strings with many quotes or line breaks: long brackets instead of escaping
