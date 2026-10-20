@@ -28,6 +28,18 @@ Code produced with this skill structurally passes the [GmodStore AI Usage Policy
 
 Copy the `skills/glua-style/` folder into your agent's skills directory:
 
+- **Global** (OpenCode, Codex, Cursor, Gemini CLI, Copilot, and other Agent Skills tools) — user-wide: `~/.agents/skills/`, per project: `.agents/skills/`
+- **Claude Code** — user-wide: `~/.claude/skills/`, per project: `.claude/skills/`
+- **Trae** — user-wide: `~/.trae/skills/`, per project: `.trae/skills/`
+
+```bash
+cp -r skills/glua-style ~/.agents/skills/
+```
+
+Claude Code and Trae don't read ~/.agents/skills/, so install it there too if you use them.
+Or just paste the repo URL into your agent and ask it to install the skill.
+After installing, ask your agent to write some GLua code — it should automatically load the glua-style skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: "Load the glua-style skill and apply its rules."
+
 - **OpenCode** (user-wide): `~/.config/opencode/skills/`
 - **OpenCode** (per project): `.opencode/skills/`
 - **Claude Code** (user-wide): `~/.claude/skills/`
@@ -36,16 +48,6 @@ Copy the `skills/glua-style/` folder into your agent's skills directory:
 - **Codex** (per project): `.codex/skills/`
 - **Cursor** (user-wide): `~/.cursor/skills/`
 - **Cursor** (per project): `.cursor/skills/`
-
-Cursor also reads the cross-tool `~/.agents/skills/` and `.agents/skills/` locations, plus the Claude Code and Codex directories listed above — one copy usually covers several agents at once.
-
-```bash
-cp -r skills/glua-style ~/.config/opencode/skills/
-```
-
-Or just paste the repo URL into your agent and ask it to install the skill.
-
-After installing, ask your agent to write some GLua code — it should automatically load the `glua-style` skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: _"Load the glua-style skill and apply its rules."_
 
 ---
 
