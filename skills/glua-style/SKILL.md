@@ -121,6 +121,7 @@ myFunc(
 - Error handling: do not wrap code in `pcall` by default. A Lua error in GMod does not crash the process — it prints to console and aborts only the current call. Use `pcall` only where the function must be guaranteed to complete (a loop where one failing item must not abort the rest, a risky step followed by mandatory cleanup) or for narrow cases: parsing untrusted input, calling foreign callbacks, touching a third-party API that may be absent. Always report a caught error with `ErrorNoHalt`/`ErrorNoHaltWithStack` — never swallow it. Use `ProtectedCall(func, ...)` when a success flag is enough and the error should still be printed.
 - Scale UI: no hardcoded pixel sizes for major elements — use `ScrW()`/`ScrH()` proportions (cache them at file scope, refresh in `GM:OnScreenSizeChanged`) and handle `GM:OnScreenSizeChanged`, re-creating fonts/materials there.
 - Credit borrowed code: comment the author and make sure you have permission for commercial use.
+- `debug.getupvalue`: when reading upvalues from code you don't control (another addon or base game), verify the returned name matches what you expect before using the value. Upvalues are indexed positionally, so a reorder or rename silently gives you the wrong value - bail out and report with `ErrorNoHalt` on mismatch.
 - Respect realm separation: never write `if SERVER then return end` at the top of a file — use file placement instead. `lua/autorun/*.lua` loads on both realms, `autorun/server/*` only on the server, `autorun/client/*` only on the client. Exactly one autorun file per addon (never a shared path like `lua/autorun/init.lua` — VFS loads only one of colliding paths; use a unique name), limited to loading other files; keep all files inside your own uniquely named folder — when integrating with another addon, write only your own uniquely named file into its module folder. Avoid massive megafiles — split into logical modules. Shared files are included on both sides (`AddCSLuaFile` + `include`); server-only files must never be added via `AddCSLuaFile` (it leaks server code to scriptkiddies). Avoid heavy `if SERVER`/`CLIENT` branching in shared code — split the logic into realm-specific files when it diverges.
 
 ## Checklist (verify before finishing)
@@ -144,4 +145,5 @@ myFunc(
 - [ ] Net: typed writers, rate limiting + validation, server-side authority
 - [ ] No deprecated APIs (umsg, self.Owner, self.Weapon); no NW2Var
 - [ ] Code safety: SafeRemoveEntityDelayed in touch/collision hooks; state validated
+- [ ] `debug.getupvalue`: verify upvalue name before use on third-party or base-game code
 - [ ] `pcall` only where completion must be guaranteed; errors logged, never swallowed

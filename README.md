@@ -40,15 +40,6 @@ Claude Code and Trae don't read ~/.agents/skills/, so install it there too if yo
 Or just paste the repo URL into your agent and ask it to install the skill.
 After installing, ask your agent to write some GLua code — it should automatically load the glua-style skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: "Load the glua-style skill and apply its rules."
 
-- **OpenCode** (user-wide): `~/.config/opencode/skills/`
-- **OpenCode** (per project): `.opencode/skills/`
-- **Claude Code** (user-wide): `~/.claude/skills/`
-- **Claude Code** (per project): `.claude/skills/`
-- **Codex** (user-wide): `~/.codex/skills/`
-- **Codex** (per project): `.codex/skills/`
-- **Cursor** (user-wide): `~/.cursor/skills/`
-- **Cursor** (per project): `.cursor/skills/`
-
 ---
 
 # Glossary
@@ -133,6 +124,7 @@ After installing, ask your agent to write some GLua code — it should automatic
   - [Error handling](#dont-wrap-code-in-pcall-by-default)
   - [UI scaling](#scale-ui-dont-hardcode-sizes)
   - [Borrowed code](#credit-borrowed-code)
+  - [`debug.getupvalue`](#verify-upvalue-names-when-using-debuggetupvalue-on-code-you-dont-control)
 
 ---
 
@@ -444,36 +436,42 @@ end
 
 ## Do not use GMod operators ( `&&` `||` `!` `!=` )
 
+GMod accepts these C-style operators on top of standard Lua, but standard Lua tooling does not. Syntax highlighters will not show them properly, and linters will flag them.
+
 **Good**
 
 ```lua
-if a ~= b and not b then end
+if not IsValid(ent) or ent:Health() <= 0 then return end
 ```
 
-**Bad, Garry's operators aren't recognized by standard Lua highlighting**
+**Bad, highlighters and linters don't handle these operators**
 
 ```lua
-if a != b && !b then end
+if !IsValid(ent) || ent:Health() <= 0 then return end
 ```
 
 ## Do not use GMod style comments ( `/* */` and `//` )
+
+Same reasoning as the operators above.
 
 **Good**
 
 ```lua
 --[[
-This line does stuff
+The weapon isn't valid on the tick a player spawns,
+so delay the loadout by one tick
 ]]
-doStuff() -- Stuff being done
+timer.Simple(0, function() ply:Give("weapon_crowbar") end)
 ```
 
-**Bad, gmod comments aren't recognized by standard Lua highlighting**
+**Bad, highlighters and linters don't handle these comments**
 
 ```lua
 /*
-This line does stuff
+The weapon isn't valid on the tick a player spawns,
+so delay the loadout by one tick
 */
-doStuff() // Stuff being done
+timer.Simple(0, function() ply:Give("weapon_crowbar") end) // Delay by one tick
 ```
 
 ## The use of `continue` is fine
@@ -679,14 +677,15 @@ end
 **Good**
 
 ```lua
-local myVariable = 10
+local spawnDelay = 5
+local closestPlayer = findClosestPlayer(ply:GetPos())
 ```
 
-**Bad**
+**Bad, these don't read as locals**
 
 ```lua
-local MyVariable = 10
-local my_variable = 20
+local SpawnDelay = 5
+local closest_player = findClosestPlayer(ply:GetPos())
 ```
 
 ## Constants should be written in SCREAMING_SNAKE
@@ -696,17 +695,19 @@ Constants are SCREAMING_SNAKE regardless of scope — local or global:
 **Good**
 
 ```lua
-CATEGORY_NAME = "nothing"
-local MAXIMUM_VALUE = 25
+local SPAWN_PROTECT_TIME = 10
+local DROP_INTERVAL = 30
+
+timer.Simple(SPAWN_PROTECT_TIME, function()
+	removeProtection(ply)
+end)
 ```
 
-**Bad**
+**Bad, constants written as plain locals**
 
 ```lua
-CategoryName = "nothing"
-categoryName = "nothing"
-category_name = "nothing"
-local maximumValue = 25
+local spawnProtectTime = 10
+local dropInterval = 30
 ```
 
 See also: [Globals](#global-variables-should-be-written-in-pascalcase) for where the line between a global constant and a mutable global runs.
@@ -716,14 +717,17 @@ See also: [Globals](#global-variables-should-be-written-in-pascalcase) for where
 **Good**
 
 ```lua
-GlobalVariable = 10
+ValveWeaponRack = ValveWeaponRack or {}
+
+function ValveWeaponRack.Init()
+end
 ```
 
-**Bad**
+**Bad, these don't read as globals**
 
 ```lua
-globalVariable = 20
-global_variable = 20
+weaponRack = {}
+weapon_rack = {}
 ```
 
 Global **constants** (immutable values) follow the constants rule instead — SCREAMING_SNAKE (`MAX_PLAYERS = 32`, `CATEGORY_NAME = "nothing"`). `PascalCase` is for mutable globals: namespace tables, config tables, counters.
@@ -735,17 +739,22 @@ Applies both to `:`-defined methods and to functions stored in library/namespace
 **Good**
 
 ```lua
-function classTable:SetHealth(amount)
+local Vehicle = {}
+Vehicle.__index = Vehicle
+
+function Vehicle:Refuel()
+	self.fuel = self.fuelCapacity
 end
 
 function someLib.ResolveFilter(filter)
 end
 ```
 
-**Bad**
+**Bad, doesn't match the engine's method naming**
 
 ```lua
-function classTable:setHealth(amount)
+function Vehicle:refuel()
+	self.fuel = self.fuelCapacity
 end
 
 function someLib.resolveFilter(filter)
@@ -797,6 +806,8 @@ end
 ```
 
 ## Hook naming
+
+The `orgName/productName` prefix keeps identifiers unique across addons and makes them easy to trace on a live server when debugging hooks, timers, or net messages.
 
 - Hook identifiers should be named as namespaced paths in the form `orgName/productName/eventPurpose`, using slashes and hyphens (e.g. `gmod.one/true-printers/cleanup-props`)
   `productName/eventPurpose` (without the org prefix) works too when the product name is unique — this guide prescribes the full form because it is unambiguous.
@@ -910,29 +921,30 @@ if not (IsValid(ply) and ply:Alive()) then return end
 
 ### Elements should begin on the next line and the last line should contain only a closing bracket. Elements inside should be indented once
 
+One element per line also keeps git history clean: adding or changing a key shows up as a one-line diff instead of rewriting a shared line.
+
 **Good**
 
 ```lua
-tbl = {
-	v1 = c,
-	v2 = d,
-	v3 = k,
-	v4 = j,
-	v5 = y,
+local weaponData = {
+	class = "weapon_crowbar",
+	damage = 25,
+	delay = 0.4,
+	automatic = false,
 }
 ```
 
 **Fine, if both the keys and values are short, it's acceptable to keep them in one line**
 
 ```lua
-tbl = {v1 = c, v2 = d, v3 = k, v4 = j, v5 = y}
+local weaponData = {class = "weapon_crowbar", damage = 25}
 ```
 
 **Bad, the indentation is inconsistent**
 
 ```lua
-tbl = {v1 = v, v2 = d,
-	v3 = k, v4 = j}
+local weaponData = {class = "weapon_crowbar", damage = 25,
+	delay = 0.4, automatic = false}
 ```
 
 ## Multiline function calls
@@ -942,10 +954,13 @@ tbl = {v1 = v, v2 = d,
 **Good**
 
 ```lua
-myFunc(
-	"First arg",
-	secondArg,
-	{third, arg}
+timer.Create(
+	"gmod.one/myaddon/drop-offer-" .. ply:SteamID64(),
+	DROP_OFFER_DELAY,
+	1,
+	function()
+		giveDropOffer(ply)
+	end
 )
 ```
 
@@ -955,8 +970,8 @@ myFunc(
 **Bad, this indentation is inconsistent (and objectively wrong)**
 
 ```lua
-myFunc("First arg",
-	secondArg, {third, arg})
+timer.Create("gmod.one/myaddon/drop-offer-" .. ply:SteamID64(),
+	DROP_OFFER_DELAY, 1, function() giveDropOffer(ply) end)
 ```
 
 ### Multiline tables passed as arguments
@@ -984,46 +999,53 @@ myFunc("First arg", secondArg, {
 
 ## Return early from functions
 
+Guard clauses keep the main path of the function at a single indentation level instead of burying it inside nested conditions.
+
 **Good**
 
 ```lua
-function test()
-	if not myThing then return end
+local function giveSpawnItems(ply)
+	if ply:Alive() == false then return end
+	if ply:Team() ~= TEAM_BUILDER then return end
 
-	-- Do a bunch of real complicated things
+	ply:Give("weapon_crowbar")
+	ply:Give("gmod_tool")
 end
 ```
 
-**Bad, adds an extra level of indentation for no reason**
+**Bad, the main path is buried a level deep, and the wrapping grows with every added check**
 
 ```lua
-function test()
-	if myThing then
-		-- Do a bunch of real complicated things
+local function giveSpawnItems(ply)
+	if ply:Alive() then
+		if ply:Team() == TEAM_BUILDER then
+			ply:Give("weapon_crowbar")
+			ply:Give("gmod_tool")
+		end
 	end
 end
 ```
 
 ## "Magic numbers" should be pulled out into meaningful variables
 
-This applies to bare literals in logic (conditions, arithmetic, calculations). Configuration data grouped in named config tables/constants (prices, timings, limits) is not magic.
+A bare number forces the reader to guess what it measures. A named constant doesn't. This applies to bare literals in logic (conditions, arithmetic, calculations). Configuration data grouped in named config tables/constants (prices, timings, limits) is not magic.
 
 **Good**
 
 ```lua
-local maxX = 25
+local REVIVE_DELAY = 5
 
-function checkX(x)
-	return x > maxX
-end
+timer.Simple(REVIVE_DELAY, function()
+	revivePlayer(ply)
+end)
 ```
 
-**Bad, the significance of `25` is unknown without a meaningful variable name**
+**Bad, `5` could be seconds, units, or an index**
 
 ```lua
-function checkX(x)
-	return x > 25
-end
+timer.Simple(5, function()
+	revivePlayer(ply)
+end)
 ```
 
 ## Complex expressions should be written on multiple lines with meaningful variable names
@@ -1107,25 +1129,24 @@ local radians = deg * (3.142 / 180)
 
 ### Conditions can be pulled out into meaningful variable names to avoid this
 
-**Good, each check is clear and it's easy to follow the reasoning**
+**Good, each check is named, so the condition reads like a sentence**
 
 ```lua
-local entValid = IsValid(ent)
-local entOwner = ent:CPPIGetOwner()
-local ownerVehicleIsVisible = entOwner:GetVehicle():GetColor().a > 0
-local ownerCapable = entOwner:IsAdmin() or entOwner.canDoThing
+local doorOwner = door:GetDoorOwner()
+local isUnowned = doorOwner == nil
+local canAfford = ply:GetMoney() >= DOOR_PRICE
+local isNearby = ply:GetPos():DistToSqr(door:GetPos()) < MAX_USE_DISTANCE_SQR
 
-if entValid and ownerVehicleIsVisible and ownerCapable then
-	-- doThing
+if isUnowned and canAfford and isNearby then
+	door:SellTo(ply)
 end
 ```
 
-**Bad, the conditions are difficult to follow**
+**Bad, every check has to be decoded in place, and it's easy to lose track of what `and` is combining**
 
 ```lua
-if IsValid(ent) and ent:CPPIGetOwner():GetVehicle():GetColor().a > 0
-	and (ent:CPPIGetOwner():IsAdmin() or ent:CPPIGetOwner().canDoThing) then
-	-- do thing
+if door:GetDoorOwner() == nil and ply:GetMoney() >= DOOR_PRICE and ply:GetPos():DistToSqr(door:GetPos()) < MAX_USE_DISTANCE_SQR then
+	door:SellTo(ply)
 end
 ```
 
@@ -1162,21 +1183,23 @@ end
 
 ### ~110 is the soft target, 120 is the hard limit enforced by [`configs/glualint.json`](configs/glualint.json) (`lint_maxLineLength`). Lines between 110 and 120 are acceptable, but they are the exception, not the norm. Comments count too
 
+Long lines wrap or scroll in side-by-side diffs, and a line that long can usually be split into named pieces (see [long conditions](#unnecessarily-long-conditions-should-be-avoided)).
+
 **Good**
 
 ```lua
-if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then
-	local hue = (CurTime() * 10) % 360
-	local color = HSVToColor(hue, 1, 1)
+if IsValid(ply) == false or ply:Alive() == false then return end
 
-	ent:SetColor(color)
+local wep = ply:GetActiveWeapon()
+if IsValid(wep) and wep:GetClass() == "weapon_crowbar" then
+	ply:AddFrags(1)
 end
 ```
 
-**Bad, this line is too long and could easily be split into multiple, easy-to-follow lines**
+**Bad, this line is too long and does three jobs at once**
 
 ```lua
-if IsValid(ent) and ent:IsPlayer() and ent:IsAdmin() then ent:SetColor(HSVToColor((CurTime() * 10) % 360, 1, 1)) ent:SetRenderMode(RENDERMODE_TRANSALPHA) end
+if IsValid(ply) and ply:Alive() and IsValid(ply:GetActiveWeapon()) and ply:GetActiveWeapon():GetClass() == "weapon_crowbar" then ply:AddFrags(1) end
 ```
 
 ---
@@ -1830,4 +1853,31 @@ PLAYER_PANEL:SetSize(480, 300)
 ```lua
 -- Requires permission: https://github.com/example/author (used under MIT)
 local function borrowedHelper() doHelper() end
+```
+
+<br>
+
+## Verify upvalue names when using `debug.getupvalue` on code you don't control
+
+### Upvalues are fetched by index, so a reorder or rename in the other addon will silently give you the wrong value
+
+If the code belongs to another addon or the base game, check that the returned name matches the one you expect, and bail out if it doesn't.
+
+**Good, the name is checked before the value is used**
+
+```lua
+local name, queue = debug.getupvalue(OtherAddon.SendMessage, 2)
+if name ~= "messageQueue" then
+	ErrorNoHalt("myaddon: couldn't find OtherAddon messageQueue upvalue, skipping override\n")
+	return
+end
+
+queue.maxSize = 500
+```
+
+**Bad, assumes the upvalue at index 2 will always be `messageQueue`**
+
+```lua
+local _, queue = debug.getupvalue(OtherAddon.SendMessage, 2)
+queue.maxSize = 500
 ```

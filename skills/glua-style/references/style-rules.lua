@@ -62,7 +62,7 @@ end
 -- table keys via dot notation: only a-z A-Z 0-9, '.' and '_', no leading digits;
 -- bracket-only keys and integer array indices are unrestricted
 myTable.myValue = 4 -- good
-myTable["my-value"] = 4 -- bad: requires brackets and quotes
+myTable["my-value"] = 4 -- bracket keys are unrestricted, but avoid hyphens for dot-access keys
 
 -- throwaway values use _
 for _, ply in ipairs(player.GetAll()) do
@@ -139,9 +139,11 @@ end
 
 -- no magic numbers: pull them into named variables
 -- applies to bare literals in logic; config data in named tables is fine
-local maxX = 25
+local REVIVE_DELAY = 5
 
-if x > maxX then end
+timer.Simple(REVIVE_DELAY, function()
+	revivePlayer(ply)
+end)
 
 -- complex expressions: multiple named steps
 local widthModifier = amount * damageMult
@@ -318,3 +320,12 @@ local avatarPattern = table.concat({
 		"%]%]>",
 	"</avatarIcon>"
 })
+
+-- debug.getupvalue on code you don't control: verify the name before use
+local name, queue = debug.getupvalue(OtherAddon.SendMessage, 2)
+if name ~= "messageQueue" then
+	ErrorNoHalt("myaddon: couldn't find OtherAddon messageQueue upvalue, skipping override\n")
+	return
+end
+
+queue.maxSize = 500
