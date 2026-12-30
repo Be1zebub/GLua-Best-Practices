@@ -2,35 +2,35 @@
 
 A set of guidelines to help keep your GLua code Clean and Cool 😎
 
-> **Who this is for:** beginners and AI agents. If you are an experienced developer with an established style — you do not need this repo; take whatever fits, the only hard principle is consistency.
+> **Who this is for:** beginners and AI agents. If you are an experienced developer with an established style, you do not need this repo; take whatever fits, the only hard principle is consistency.
 
-> This project is a fork of [CFC-Servers/cfc_glua_style_guidelines](https://github.com/CFC-Servers/cfc_glua_style_guidelines). It improves the guidelines and ships an **AI skill** — the most effective way to give an agent access to a style guide: the skill's `name` and `description` are always injected into the agent's context, and the agent loads the full rules on its own the moment they become relevant. Some practices are adapted from the [GmodStore script submission guidelines](https://www.gmodstore.com/help/script-submissions).
+> This project is a fork of [CFC-Servers/cfc_glua_style_guidelines](https://github.com/CFC-Servers/cfc_glua_style_guidelines). It improves the guidelines and ships an **AI skill**. Its `name` and `description` stay in the agent's context, and the agent loads the full rules when they become relevant. Some practices are adapted from the [GmodStore script submission guidelines](https://www.gmodstore.com/help/script-submissions).
 
 ---
 
-Feel free to use these guidelines as you see fit! The most important principle is **consistency** — if you choose to follow or ignore certain rules, do so **consistently** throughout your code. 👍
+Feel free to use these guidelines as you see fit! The most important principle is **consistency**: if you choose to follow or ignore certain rules, do so **consistently** throughout your code. 👍
 
 ---
 
 # For AI Agents
 
-This repository ships a **SKILL** for AI coding agents (OpenCode, Claude Code, Codex, Cursor). It makes the guidelines visible to agents in every project: the skill's `name` and `description` are always provided to the agent, while the full rules are loaded on demand when the agent decides they are relevant.
+This repository ships a **SKILL** for AI coding agents (OpenCode, Claude Code, Codex, Cursor). It keeps the skill's `name` and `description` in context across projects, and the agent loads the full rules when they apply.
 
 The skill lives in [`skills/glua-style/`](skills/glua-style/SKILL.md) and contains:
 
-- `SKILL.md` — the rules themselves, in an imperative, agent-friendly format, with a self-check checklist
-- `references/style-rules.lua` — a compact rule summary in code form
-- `references/example-good.lua` / `references/example-bad.lua` — full example files showing the guidelines in practice
+- `SKILL.md`: the rules in an imperative format for agents, with a self-check checklist
+- `references/style-rules.lua`: a compact rule summary in code form
+- `references/example-good.lua` / `references/example-bad.lua`: full example files showing the guidelines in practice
 
-Code produced with this skill structurally passes the [GmodStore AI Usage Policy](https://www.gmodstore.com/help/script-submissions/topics/ai-usage-policy): it requires structure, consistent naming and proper file separation in AI-generated products — exactly what the skill enforces, instead of raw flat-dump output.
+Code produced with this skill structurally passes the [GmodStore AI Usage Policy](https://www.gmodstore.com/help/script-submissions/topics/ai-usage-policy): it requires structure, consistent naming and proper file separation in AI-generated products, instead of a single flat dump.
 
 ## Install
 
 Copy the `skills/glua-style/` folder into your agent's skills directory:
 
-- **Global** (OpenCode, Codex, Cursor, Gemini CLI, Copilot, and other Agent Skills tools) — user-wide: `~/.agents/skills/`, per project: `.agents/skills/`
-- **Claude Code** — user-wide: `~/.claude/skills/`, per project: `.claude/skills/`
-- **Trae** — user-wide: `~/.trae/skills/`, per project: `.trae/skills/`
+- **Global** (OpenCode, Codex, Cursor, Gemini CLI, Copilot, and other Agent Skills tools): user-wide `~/.agents/skills/`, per project `.agents/skills/`
+- **Claude Code**: user-wide `~/.claude/skills/`, per project `.claude/skills/`
+- **Trae**: user-wide `~/.trae/skills/`, per project `.trae/skills/`
 
 ```bash
 cp -r skills/glua-style ~/.agents/skills/
@@ -38,7 +38,7 @@ cp -r skills/glua-style ~/.agents/skills/
 
 Claude Code and Trae don't read ~/.agents/skills/, so install it there too if you use them.
 Or just paste the repo URL into your agent and ask it to install the skill.
-After installing, ask your agent to write some GLua code — it should automatically load the glua-style skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: "Load the glua-style skill and apply its rules."
+After installing, ask your agent to write some GLua code; it should load the glua-style skill and follow these guidelines. If it doesn't pick it up, tell it explicitly: "Load the glua-style skill and apply its rules."
 
 ---
 
@@ -140,25 +140,25 @@ Use the GLuaFixer config from this repository: [`configs/glualint.json`](configs
 
 ## StyLua
 
-Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter — the config matches these guidelines (tabs, double quotes, no inner spacing, always-parentheses) and intentionally deviates from StyLua's defaults where noted. The config lives in [`configs/stylua.toml`](configs/stylua.toml). Enable `formatOnSave` in your editor.
+Use [StyLua](https://github.com/JohnnyMorganz/StyLua) as your formatter. The config matches these guidelines (tabs, double quotes, no inner spacing, always-parentheses) and intentionally deviates from StyLua's defaults where noted. The config lives in [`configs/stylua.toml`](configs/stylua.toml). Enable `formatOnSave` in your editor.
 
 > [!TIP]
 > The VS Code extension has no global formatter defaults ([JohnnyMorganz/StyLua#978](https://github.com/JohnnyMorganz/StyLua/issues/978)). [StyLua-wrapper](https://github.com/Be1zebub/StyLua-wrapper) works around it: point `stylua.styluaPath` at the wrapper and every config-less project gets seeded with your default template until the feature lands upstream.
 
 > [!IMPORTANT]
-> Do not set `syntax` in `stylua.toml`. StyLua has no GLua mode ([#930](https://github.com/JohnnyMorganz/StyLua/issues/930), open since 2024), and no single dialect fits: `syntax = "LuaJIT"` — technically the correct one for GMod — fails on every `continue`, while `syntax = "Luau"`, the only mode that accepts `continue`, fails on `goto` labels. GLua formats **only** in the default `All` mode, and only because that union happens to include the Luau grammar, where `continue` is a keyword. Leave it unset.
+> Do not set `syntax` in `stylua.toml`. StyLua has no GLua mode ([#930](https://github.com/JohnnyMorganz/StyLua/issues/930), open since 2024), and no single dialect fits: `syntax = "LuaJIT"` (technically the right one for GMod) fails on every `continue`, while `syntax = "Luau"`, the only mode that accepts `continue`, fails on `goto` labels. GLua formats **only** in the default `All` mode, and only because that union happens to include the Luau grammar, where `continue` is a keyword. Leave it unset.
 
-Two consequences of running StyLua on GLua are worth knowing up front. It rewrites every table into the spaced style (`{ 5, {} }`), so with `formatOnSave` enabled GLuaLint will report `lint_spaceBetweenBraces` warnings on code the formatter just produced — see the warning under [No spaces inside parentheses and curly braces](#no-spaces-inside-parentheses-and-curly-braces). And it adds a trailing comma to every multiline table, which is why the guide keeps them (they are a syntax error in argument lists — see [Multiline function calls](#multiline-function-calls)).
+Two consequences of running StyLua on GLua are worth knowing up front. It rewrites every table into the spaced style (`{ 5, {} }`), so with `formatOnSave` enabled GLuaLint will report `lint_spaceBetweenBraces` warnings on code the formatter just produced (see the warning under [No spaces inside parentheses and curly braces](#no-spaces-inside-parentheses-and-curly-braces)). It also adds a trailing comma to every multiline table, which is why the guide keeps them; in argument lists they are a syntax error (see [Multiline function calls](#multiline-function-calls)).
 
 ## VS Code
 
-A ready-to-use VS Code settings template is in [`configs/.vscode/settings.json`](configs/.vscode/settings.json) — copy it to your project's `.vscode/settings.json` or merge the relevant keys into your user settings. It enables GLuaFixer on save, sets StyLua as the Lua formatter, and adds `formatOnSave` for `.lua` files.
+A ready-to-use VS Code settings template is in [`configs/.vscode/settings.json`](configs/.vscode/settings.json). Copy it to your project's `.vscode/settings.json` or merge the relevant keys into your user settings. It enables GLuaFixer on save, sets StyLua as the Lua formatter, and adds `formatOnSave` for `.lua` files.
 
 The template depends on three extensions:
 
-- [StyLua](https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.stylua) — the formatter both language sections point at
-- [vscode-glualint](https://marketplace.visualstudio.com/items?itemName=goz3rr.vscode-glualint) — the linter behind the `glualint.*` keys
-- [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced) — registers the `glua` language id
+- [StyLua](https://marketplace.visualstudio.com/items?itemName=JohnnyMorganz.stylua): the formatter both language sections point at
+- [vscode-glualint](https://marketplace.visualstudio.com/items?itemName=goz3rr.vscode-glualint): the linter behind the `glualint.*` keys
+- [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced): registers the `glua` language id
 
 > [!WARNING]
 > GLua Enhanced is a hard requirement for the `files.associations` block. Without it, `*.lua` files are mapped to a language that does not exist, so neither the `[glua]` nor the `[lua]` section applies and `formatOnSave` silently stops working. If you don't want that extension, drop the `files.associations` block from the template.
@@ -200,7 +200,7 @@ local data = { 5, {} }
 ```
 
 > [!WARNING]
-> StyLua breaks this rule for curly braces: it always formats tables as `{ 5, {} }` and offers no option to disable it. The `brace_spacing` PR ([#628](https://github.com/JohnnyMorganz/StyLua/pull/628)) has been open since 2022 with no sign of being merged. Until that changes, treat compact braces as **preferred, not required** — and expect `formatOnSave` to undo them. Parentheses and square brackets are unaffected: StyLua agrees with the guide there.
+> StyLua breaks this rule for curly braces: it always formats tables as `{ 5, {} }` and offers no option to disable it. The `brace_spacing` PR ([#628](https://github.com/JohnnyMorganz/StyLua/pull/628)) has been open since 2022 with no sign of being merged. Until that changes, treat compact braces as **preferred, not required**, and expect `formatOnSave` to undo them. Parentheses and square brackets are unaffected: StyLua agrees with the guide there.
 
 ## Spaces after commas
 
@@ -324,7 +324,7 @@ function GM:Think()
 end
 ```
 
-> A restating header like `-- Think` above `function GM:Think()` is a useless comment (see [Comments](#do-not-add-useless-comments)) — rely on the blank line and a meaningful function name instead.
+> A restating header like `-- Think` above `function GM:Think()` is a useless comment (see [Comments](#do-not-add-useless-comments)). Rely on the blank line and a clear function name instead.
 
 ## Non top level blocks/lines should never have more than 1 newline between them
 
@@ -518,7 +518,7 @@ end
 
 ## Hook return semantics
 
-### Only return a value from a hook when you intend to override or block the default behaviour. If your condition fails, return nothing — returning `false` blocks the hook for every other addon and the game's default logic
+### Only return a value from a hook when you intend to override or block the default behaviour. If your condition fails, return nothing. Returning `false` blocks the hook for every other addon and the game's default logic
 
 **Good, returning nothing when the condition doesn't match**
 
@@ -543,7 +543,7 @@ hook.Add("PlayerUse", "gmod.one/myaddon/vending-gate", function(ply, ent)
 end)
 ```
 
-When detouring a function, always call the original. Think carefully about backwards compatibility and unintended consequences when detouring a public API — other addons may rely on its behaviour:
+When detouring a function, always call the original. Think carefully about backwards compatibility and unintended consequences when detouring a public API; other addons may rely on its behaviour:
 
 **Good**
 
@@ -569,7 +569,7 @@ function someLib.DoSomething(...)
 end
 ```
 
-GMod runs on LuaJIT (Lua 5.1): `table.pack` and `table.unpack` do not exist. Use GMod's `table.Pack` — it returns the table *and* the number of packed items — together with the global `unpack`. Keep the count: `#results` stops at the first `nil`, so a return list with holes or trailing `nil`s would be truncated.
+GMod runs on LuaJIT (Lua 5.1): `table.pack` and `table.unpack` do not exist. Use GMod's `table.Pack`, which returns the table *and* the number of packed items, together with the global `unpack`. Keep the count: `#results` stops at the first `nil`, so a return list with holes or trailing `nil`s would be truncated.
 
 ---
 
@@ -577,12 +577,12 @@ GMod runs on LuaJIT (Lua 5.1): `table.pack` and `table.unpack` do not exist. Use
 
 ## Load files in the right realm
 
-Garry's Mod loads files based on their location — use that instead of gating code at runtime:
+Garry's Mod loads files based on their location. Use that instead of gating code at runtime:
 
-- `lua/autorun/*.lua` — loaded on both server and client
-- `lua/autorun/server/*.lua` — server only
-- `lua/autorun/client/*.lua` — client only
-- everything else — wherever you `include` / `AddCSLuaFile` it
+- `lua/autorun/*.lua`: loaded on both server and client
+- `lua/autorun/server/*.lua`: server only
+- `lua/autorun/client/*.lua`: client only
+- everything else: wherever you `include` / `AddCSLuaFile` it
 
 **Bad, the whole file is executed on both realms just to bail out**
 
@@ -612,7 +612,7 @@ load.sv("myaddon/server.lua")
 
 ## One autorun file per addon
 
-### The autorun file should only load other files via `include` / `AddCSLuaFile` — no logic in it. Autorun paths must be unique across addons: if several addons register the same path (e.g. `lua/autorun/init.lua`), the VFS loads only one of them and the others break (hence the instant denial on GmodStore). Name your autorun file after your addon (`lua/autorun/myaddon.lua`) and keep all addon files inside your own uniquely named folder — `myaddon/init.lua` is fine because the path is unique. When integrating with another addon, write only your own uniquely named file into its module folder — never a generic name like `logs.lua`
+### The autorun file should only load other files via `include` / `AddCSLuaFile`, with no logic in it. Autorun paths must be unique across addons: if several addons register the same path (e.g. `lua/autorun/init.lua`), the VFS loads only one of them and the others break (hence the instant denial on GmodStore). Name your autorun file after your addon (`lua/autorun/myaddon.lua`) and keep all addon files inside your own uniquely named folder (`myaddon/init.lua` is fine because the path is unique). When integrating with another addon, write only your own uniquely named file into its module folder, never a generic name like `logs.lua`
 
 **Bad, logic in autorun and a colliding name**
 
@@ -629,11 +629,11 @@ include("myaddon/shared.lua")
 ```
 
 ### Avoid massive files
-  Huge single files are hard to navigate and fail AI-review expectations (GmodStore explicitly rejects "singular megafiles"). Split the addon into logical modules — one file per concern (config, hooks, net, rendering), each staying manageable.
+  Huge single files are hard to navigate and fail AI-review expectations (GmodStore explicitly rejects "singular megafiles"). Split the addon into logical modules, one file per concern (config, hooks, net, rendering).
 
 ## Protect server code
 
-Server-only files must never be registered with `AddCSLuaFile` — it sends their source to every client, letting scriptkiddies dump your private logic. `AddCSLuaFile` is for shared and client files only.
+Server-only files must never be registered with `AddCSLuaFile`, which sends their source to every client and lets scriptkiddies dump your private logic. `AddCSLuaFile` is for shared and client files only.
 
 ## Keep shared code thin
 
@@ -654,13 +654,13 @@ end
 ## Networking practices
 
 ### Use the right write functions
-  Prefer `net.WriteUInt` (unsigned), `net.WriteInt` (signed), `net.WriteFloat` (fractional) and the typed writers over `net.WriteType` / `net.WriteTable` — the generic writers are expensive. Send static structures; never `net.WriteTable` per message when the shape is known.
+  Prefer `net.WriteUInt` (unsigned), `net.WriteInt` (signed), `net.WriteFloat` (fractional) and the typed writers over `net.WriteType` / `net.WriteTable`, which are expensive. Send static structures; never `net.WriteTable` per message when the shape is known.
 
 ### Send references, not copies
-  Never send data the client already has (localisation strings, class lists) — send a key, the client resolves it. Never send data the client doesn't use, and never set DataTable vars the client never reads.
+  Never send data the client already has (localisation strings, class lists); send a key and let the client resolve it. Never send data the client doesn't use, and never set DataTable vars the client never reads.
 
 ### Rate-limit and validate client messages
-  Player-triggered net messages must be rate-limited on the server — reject requests above a per-player cooldown. If a client can spam a message, debounce it client-side before calling `net.SendToServer()`. Incoming data must be type-validated. The server is the only source of truth — never trust the client, never use `SendLua` / `BroadcastLua`, and never trust an entity the client sends via `net.WriteEntity(LocalPlayer())` — use the player argument passed to your `net.Receive` callback as the only source of truth for the sender.
+  Player-triggered net messages must be rate-limited on the server, rejecting requests above a per-player cooldown. If a client can spam a message, debounce it client-side before calling `net.SendToServer()`. Validate incoming data types. The server is the only source of truth: never trust the client, never use `SendLua` / `BroadcastLua`, and never trust an entity sent via `net.WriteEntity(LocalPlayer())`. Use the player argument passed to your `net.Receive` callback instead.
 
 ### Don't write network state in per-frame hooks
   Setting DataTable vars or sending net messages from `Think`, `Move` or other per-frame hooks floods the network. Update on change, not per frame.
@@ -690,7 +690,7 @@ local closest_player = findClosestPlayer(ply:GetPos())
 
 ## Constants should be written in SCREAMING_SNAKE
 
-Constants are SCREAMING_SNAKE regardless of scope — local or global:
+Constants are SCREAMING_SNAKE regardless of scope (local or global):
 
 **Good**
 
@@ -730,11 +730,11 @@ weaponRack = {}
 weapon_rack = {}
 ```
 
-Global **constants** (immutable values) follow the constants rule instead — SCREAMING_SNAKE (`MAX_PLAYERS = 32`, `CATEGORY_NAME = "nothing"`). `PascalCase` is for mutable globals: namespace tables, config tables, counters.
+Global **constants** (immutable values) follow the constants rule instead: SCREAMING_SNAKE (`MAX_PLAYERS = 32`, `CATEGORY_NAME = "nothing"`). `PascalCase` is for mutable globals: namespace tables, config tables, counters.
 
 ## Methods and library functions should be written in PascalCase
 
-Applies both to `:`-defined methods and to functions stored in library/namespace tables — like `hook.Run`, `player.GetAll`, `vgui.Register`. camelCase dot-functions (e.g. `math.floor`) are considered bad style.
+Applies both to `:`-defined methods and to functions stored in library/namespace tables, like `hook.Run`, `player.GetAll`, `vgui.Register`. camelCase dot-functions (e.g. `math.floor`) are considered bad style.
 
 **Good**
 
@@ -765,7 +765,7 @@ end
 
 ### Named keys accessed via dot notation should only contain `a-z A-Z 0-9 _ .` and must not start with a digit
 
-This applies to keys you access with dot notation (`t.key` ⇔ `t["key"]`). Keys used only through brackets — `t["my-value"]`, localisation strings, integer array indices — are unrestricted.
+This applies to keys you access with dot notation (`t.key` ⇔ `t["key"]`). Keys used only through brackets (`t["my-value"]`, localisation strings, integer array indices) are unrestricted.
 
 **Good**
 
@@ -810,7 +810,7 @@ end
 The `orgName/productName` prefix keeps identifiers unique across addons and makes them easy to trace on a live server when debugging hooks, timers, or net messages.
 
 - Hook identifiers should be named as namespaced paths in the form `orgName/productName/eventPurpose`, using slashes and hyphens (e.g. `gmod.one/true-printers/cleanup-props`)
-  `productName/eventPurpose` (without the org prefix) works too when the product name is unique — this guide prescribes the full form because it is unambiguous.
+  `productName/eventPurpose` (without the org prefix) works too when the product name is unique; this guide prescribes the full form because it is unambiguous.
 - The hook event name should not be included in the identifier.
   For example, you should not do `orgName/productName/on-disconnect` or even `orgName/productName/cleanup-props-on-disconnect`. But `orgName/productName/cleanup-props` would be appropriate. The "eventPurpose" should state what a function does without restating information provided by the event name.
 - Custom hook events (fired via `hook.Run`) should use the same namespaced format: `orgName/productName/eventName` (e.g. `gmod.one/myaddon/player-count-changed`)
@@ -824,7 +824,7 @@ The `orgName/productName` prefix keeps identifiers unique across addons and make
 
 ### Always use double quotes. Escape inner double quotes with backslashes; never use single quotes
 
-One quote style for the whole codebase — no mixing and no deciding per string. For strings full of quotes or line breaks, use long bracket strings instead of escaping (see below).
+One quote style for the whole codebase, no mixing. For strings full of quotes or line breaks, use long bracket strings instead of escaping (see below).
 
 **Good**
 
@@ -840,7 +840,7 @@ myFunc("hello ", 'world!')
 ```
 
 ### For strings with many quotes or line breaks, use long bracket strings
-  Escaping every quote turns into quote soup. Long bracket strings (`[[...]]`) keep the content verbatim — use them for strings that contain multiple quotes or line breaks:
+  Escaping every quote turns into quote soup. Long bracket strings (`[[...]]`) keep the content verbatim; use them for strings that contain multiple quotes or line breaks:
 
 **Good**
 
@@ -870,7 +870,7 @@ if (x == y) then
 
 ### Redundant parenthesis may be used if it makes the order of operations clear. The author should use their best judgement
 
-It's important for the author to remember who their target audience is. Not every reader will be good with maths, and it can be helpful to make equations easy to follow
+Not every reader is comfortable with math, and extra parentheses can make equations easier to read.
 
 **Acceptable**
 
@@ -886,7 +886,7 @@ local amount = quantity * modifier + baseAmount
 
 ## Prefer explicit comparisons when the value is guaranteed boolean
 
-This is a recommendation, not a hard rule. `not x` is idiomatic Lua and perfectly fine, especially for nil checks. When the value is guaranteed to be boolean (e.g. `IsValid`, `ply:Alive()`), an explicit comparison states your intent and makes the code self-documenting — prefer it there, but pick whichever reads better in context and stay consistent.
+This is a recommendation, not a hard rule. `not x` is idiomatic Lua and perfectly fine, especially for nil checks. When the value is guaranteed to be boolean (e.g. `IsValid`, `ply:Alive()`), an explicit comparison states your intent and makes the code self-documenting. Prefer it there, but pick whichever reads better in context and stay consistent.
 
 **Good, the check is explicit**
 
@@ -896,13 +896,13 @@ Single check:
 if IsValid(ply) == false then return end
 ```
 
-Grouped check — if `IsValid(ply)` is false, the `and`-chain short-circuits and `ply:Alive()` is never called:
+Grouped check: if `IsValid(ply)` is false, the `and`-chain short-circuits and `ply:Alive()` is never called:
 
 ```lua
 if (IsValid(ply) and ply:Alive()) == false then return end
 ```
 
-Nil-safe check — for values that may be unset (`nil` and `false` both mean "not premium"):
+Nil-safe check, for values that may be unset (`nil` and `false` both mean "not premium"):
 
 ```lua
 if playerData.isPremium ~= true then return end
@@ -965,7 +965,7 @@ timer.Create(
 ```
 
 > [!IMPORTANT]
-> Trailing commas are legal in table constructors but **not** in argument lists — a trailing comma before `)` is a syntax error. StyLua adds one to every multiline table automatically, so the two cases look inconsistent on purpose.
+> Trailing commas are legal in table constructors but **not** in argument lists: a trailing comma before `)` is a syntax error. StyLua adds one to every multiline table automatically, so the two cases look inconsistent on purpose.
 
 **Bad, this indentation is inconsistent (and objectively wrong)**
 
@@ -1086,11 +1086,11 @@ local avatarPattern = table.concat({
 local avatarPattern = "<avatarIcon><%!%[CDATA%[(.-)%]%]></avatarIcon>"
 ```
 
-Patterns are constants: build them once at file scope, never inside a hot loop — the `table.concat` cost is paid once and becomes irrelevant. Trade-off: a split pattern is harder to paste into a pattern tester for debugging; keep the pieces on separate lines so they can be re-assembled by eye. (Long bracket strings are not a good alternative for patterns — they include the surrounding newlines and whitespace, breaking the pattern.)
+Patterns are constants: build them once at file scope, never inside a hot loop, so the `table.concat` cost is paid once. Trade-off: a split pattern is harder to paste into a pattern tester for debugging; keep the pieces on separate lines so they can be re-assembled by eye. (Long bracket strings are not a good alternative for patterns because they include the surrounding newlines and whitespace, breaking the pattern.)
 
 ## Never use semicolons
 
-### Semicolons provide no functional value in Lua. While they can be used to delimit table items, a comma is preferred
+### Semicolons do nothing in Lua. While they can be used to delimit table items, a comma is preferred
 
 **Good**
 
@@ -1101,7 +1101,7 @@ print(a)
 return a
 ```
 
-**Bad, this exclusively makes the code harder to read**
+**Bad, this only makes the code harder to read**
 
 ```lua
 local a = 3; print(a);
@@ -1118,7 +1118,7 @@ local circumference = radius * math.pi * 2
 local radians = math.rad(deg)
 ```
 
-**Bad**, the meaning of `3.142` may not be immediately clear. It also suffers a loss in precision compared to `math.pi`
+**Bad**, the meaning of `3.142` may not be immediately clear, and it loses precision compared to `math.pi`
 
 ```lua
 local circumference = radius * 3.142 * 2
@@ -1151,7 +1151,7 @@ end
 ```
 
 > [!NOTE]
-> Named conditions are evaluated eagerly — every check runs even if the first would have failed. If checks are expensive or order matters, prefer flat early returns (see [Return early from functions](#return-early-from-functions)) over pre-computing every condition.
+> Named conditions are evaluated eagerly: every check runs even if the first would have failed. If checks are expensive or order matters, prefer flat early returns (see [Return early from functions](#return-early-from-functions)) over pre-computing every condition.
 
 ### If a condition doesn't fit on one line, split it across lines with operators at the start of each line
 
@@ -1208,7 +1208,7 @@ if IsValid(ply) and ply:Alive() and IsValid(ply:GetActiveWeapon()) and ply:GetAc
 
 ## Format numbers cleanly
 
-Prefer decimals with a leading zero (`0.69` not `.69`), whole numbers without leading zeros (`420` not `00420`), and no trailing zeros (`0.2` not `0.200`) — unless trailing zeros convey precision in a column of configurable values.
+Prefer decimals with a leading zero (`0.69` not `.69`), whole numbers without leading zeros (`420` not `00420`), and no trailing zeros (`0.2` not `0.200`), unless trailing zeros convey precision in a column of configurable values.
 
 ---
 
@@ -1216,7 +1216,7 @@ Prefer decimals with a leading zero (`0.69` not `.69`), whole numbers without le
 
 ## Do not add useless comments
 
-### Comments are an exception, not a default — add one only where the code genuinely cannot explain itself (non-obvious logic, workarounds, external constraints). Restating comments (`-- set player`) and section-label noise are bad practice. Good variable and function names make most comments unnecessary — strive for self-documenting code
+### Comments are an exception, not a default. Add one only where the code genuinely cannot explain itself (non-obvious logic, workarounds, external constraints). Restating comments (`-- set player`) and section-label noise are bad practice. Good variable and function names make most comments unnecessary; aim for self-documenting code
 
 **Good**
 
@@ -1242,7 +1242,7 @@ end
 
 ## Avoid unnecessary `IsValid`/`:IsValid()` checks
 
-### While these functions are relatively low-cost on their own, they still add overhead in places where it may not be necessary
+### These calls are cheap on their own, but they add noise and overhead where an entity cannot be invalid
 
 Developers have been conditioned to pepper these checks anywhere-and-everywhere to avoid `Attempt to index NULL` errors.
 If you know an Entity can become `NULL`, first try to remedy the underlying issue that causes it. Only rely on `IsValid` if the situation is outside of your control (i.e. delayed timer actions).
@@ -1316,7 +1316,7 @@ Print varargs are great for quick debug output, but they only insert tabs betwee
 print(string.format("%s | HP: %d | Speed: %.2f", ply, ply:Health(), ply:GetVelocity():Length()))
 ```
 
-**Bad, same output via concatenation — hard to scan and full of `tostring` calls**
+**Bad, same output via concatenation, hard to scan and full of `tostring` calls**
 
 ```lua
 print(ply .. " | HP: " .. ply:Health() .. " | Speed: " .. string.format("%.2f", ply:GetVelocity():Length()))
@@ -1337,7 +1337,7 @@ for i = 1, #lines do
 end
 ```
 
-**Bad, `tostring` simply isn't necessary when you're 100% sure that the value is a number**
+**Bad, `tostring` isn't necessary when you're 100% sure that the value is a number**
 
 ```lua
 for i = 1, #lines do
@@ -1350,7 +1350,7 @@ end
 
 ## Prefer stable APIs over experimental ones
 
-### GMod keeps some APIs in an experimental state for years — their behavior may change without notice. Avoid experimental APIs altogether where possible: GmodStore disallows `NW2Var` entirely (see [garrysmod-issues #5455](https://github.com/Facepunch/garrysmod-issues/issues/5455)), and so should you — use the stable, fully documented counterparts
+### GMod keeps some APIs in an experimental state for years, and their behavior may change without notice. Avoid experimental APIs altogether where possible: GmodStore disallows `NW2Var` entirely (see [garrysmod-issues #5455](https://github.com/Facepunch/garrysmod-issues/issues/5455)), and so should you. Use the stable, fully documented counterparts
 
 **Good, uses the stable NWVar family**
 
@@ -1359,7 +1359,7 @@ local value = ent:GetNWInt("my_key")
 ent:SetNWInt("my_key", value)
 ```
 
-The stable family is **typed** — `SetNWInt`, `SetNWFloat`, `SetNWBool`, `SetNWString`, `SetNWEntity`, `SetNWAngle`, `SetNWVector` — and that is the point: there is no generic `SetNWVar`, you pick the type up front. `SetNW2Var` accepts anything, which is exactly the flexibility that keeps it experimental.
+The stable family is **typed** (`SetNWInt`, `SetNWFloat`, `SetNWBool`, `SetNWString`, `SetNWEntity`, `SetNWAngle`, `SetNWVector`), and that is the point: there is no generic `SetNWVar`, you pick the type up front. `SetNW2Var` accepts anything, which is exactly the flexibility that keeps it experimental.
 
 **Bad, `GetNW2Var`/`SetNW2Var` have been marked experimental for a long time**
 
@@ -1369,7 +1369,7 @@ ent:SetNW2Var("my_key", value)
 ```
 
 ### Avoid deprecated APIs in new code
-  Deprecated APIs are legacy — Facepunch will not remove them (old addons depend on them), which is exactly why using them in new code is just bad form. Modern counterparts are better in performance and features. The common ones: `umsg` (use the `net` library), `self.Owner` in SWEPs (use `GetOwner()`), `self.Weapon` (it *is* the SWEP).
+  Facepunch will not remove deprecated APIs (old addons depend on them), so using them in new code is bad form. Modern counterparts are faster and more capable. The common ones: `umsg` (use the `net` library), `self.Owner` in SWEPs (use `GetOwner()`), `self.Weapon` (it *is* the SWEP).
 
 **Good**
 
@@ -1394,7 +1394,7 @@ umsg.End()
 
 ## Localize hot globals in performance-critical code
 
-### Think hooks, render loops and other hot paths hit the global table on every call. Localizing the functions you use most at the top of the file skips that lookup. Verify hot paths with a profiler first and localize what the profiler flags — not everything; over-localizing hurts readability and hits LuaJIT limits
+### Think hooks, render loops and other hot paths hit the global table on every call. Localizing the functions you use most at the top of the file skips that lookup. Verify hot paths with a profiler first and localize what the profiler flags, not everything. Over-localizing hurts readability and hits LuaJIT limits
 
 **Good, globals are resolved once at file load**
 
@@ -1419,7 +1419,7 @@ hook.Add("Think", "gmod.one/myaddon/hot-loop", function()
 end)
 ```
 
-**Good, caching a hot method is usually more impactful** — indexing the `PLAYER` metatable runs `__index` on every call, which matters in per-frame loops:
+**Good, caching a hot method usually helps more**, because indexing the `PLAYER` metatable runs `__index` on every call, which matters in per-frame loops:
 
 ```lua
 local PLAYER = FindMetaTable("Player")
@@ -1434,7 +1434,7 @@ end)
 ```
 
 > [!NOTE]
-> LuaJIT caps upvalues per function at 60 — localize only what you actually use in hot code, don't localize everything.
+> LuaJIT caps upvalues per function at 60, so localize only what you actually use in hot code.
 
 > [!NOTE]
 > The [GLua Enhanced](https://marketplace.visualstudio.com/items?itemName=venner.vscode-glua-enhanced) VS Code extension can auto-generate these localizations for you.
@@ -1480,11 +1480,11 @@ then return end
 
 ## Use globals deliberately
 
-### Most addons need at least one global — the namespace. Follow these rules
+### Most addons need at least one global: the namespace. Follow these rules
 
-### 1. Embed the organization name in the global name, e.g. `ValvePrinters`, `RubatSkillsSystem` — never generic names like `Config` or `PlayerCount`
+### 1. Embed the organization name in the global name, e.g. `ValvePrinters`, `RubatSkillsSystem`, never generic names like `Config` or `PlayerCount`
 
-### 2. Preferably a single global per addon — soft cap of 5
+### 2. Preferably a single global per addon (soft cap of 5)
 
 ### 3. Keep addon data inside the namespace table instead of separate globals
 
@@ -1524,7 +1524,7 @@ hook.Add("PlayerInitialSpawn", "gmod.one/myaddon/track-players", function()
 end)
 ```
 
-**Good, when another file needs the value — a module return is the preferred way to share it (use it only when it makes sense; most state stays file-local)**
+**Good, when another file needs the value, a module return is the preferred way to share it (use it only when it makes sense; most state stays file-local)**
 
 ```lua
 -- myaddon/init.lua
@@ -1594,7 +1594,7 @@ openssl.hmac.hmac("data", "key")
 
 ## Keep nesting depth under control
 
-### Deeply nested code is hard to follow. As a rule of thumb, keep the nesting depth at three levels or fewer — combine this with early returns to keep functions flat. If a function still can't avoid pyramids, split it into several compact sub-functions, each doing one thing
+### Deeply nested code is hard to follow. As a rule of thumb, keep the nesting depth at three levels or fewer; combine this with early returns to keep functions flat. If a function still can't avoid pyramids, split it into several compact sub-functions, each doing one thing
 
 **Good, early returns keep the function flat**
 
@@ -1684,7 +1684,7 @@ hook.Add("Think", "gmod.one/myaddon/aura-update", function()
 end)
 ```
 
-`player.Iterator()` returns the same three values as `ipairs` — iterator, cached table, start index — so the loop needs both variables: the first one is the numeric index, the second is the player.
+`player.Iterator()` returns the same three values as `ipairs` (iterator, cached table, start index), so the loop needs both variables: the first one is the numeric index, the second is the player.
 
 **Bad, `player.GetAll()` allocates a new list every frame**
 
@@ -1736,7 +1736,7 @@ end
 ## Code safety
 
 ### Validate state, don't assume it
-  Never assume an object is in the state you expect. Validate data and permissions before risky operations - especially for actions triggered by players:
+  Never assume an object is in the state you expect. Validate data and permissions before risky operations, especially for actions triggered by players:
 
 **Good**
 
@@ -1753,7 +1753,7 @@ ent:SetTarget(ply)
 ```
 
 ### Entity removal and physics in touch/collision hooks
-  Removing entities or changing physics objects inside `Touch`/`StartTouch`/collision hooks can crash the server. Use `SafeRemoveEntityDelayed`, never call `Remove()` synchronously, and don't touch `PhysObject` from these hooks. These are `ENTITY:` callbacks (`ENTITY:StartTouch`, `ENTITY:Touch`, `ENTITY:EndTouch`, `ENTITY:PhysicsCollide`) — you define them on the entity table, not through `hook.Add`, so there is no hook identifier to name:
+  Removing entities or changing physics objects inside `Touch`/`StartTouch`/collision hooks can crash the server. Use `SafeRemoveEntityDelayed`, never call `Remove()` synchronously, and don't touch `PhysObject` from these hooks. These are `ENTITY:` callbacks (`ENTITY:StartTouch`, `ENTITY:Touch`, `ENTITY:EndTouch`, `ENTITY:PhysicsCollide`), which you define on the entity table rather than through `hook.Add`, so there is no hook identifier to name:
 
 **Good**
 
@@ -1780,9 +1780,9 @@ end
 
 ## Don't wrap code in `pcall` by default
 
-### A Lua error in GMod does not crash the process — it prints the error to the console and aborts only the current call (that hook, that callback, that timer tick). The next call runs as if nothing happened. Wrapping code in `pcall` "so it won't crash" buys nothing and costs you the stack trace
+### A Lua error in GMod does not crash the process; it prints the error to the console and aborts only the current call (that hook, that callback, that timer tick). The next call runs as if nothing happened. Wrapping code in `pcall` "so it won't crash" buys nothing and costs you the stack trace
 
-An error swallowed by a `pcall` is a bug nobody will ever see — including you.
+An error swallowed by a `pcall` is a bug nobody will ever see, including you.
 
 **Bad, hides the stack trace and protects against nothing**
 
@@ -1794,7 +1794,7 @@ hook.Add("PlayerSpawn", "gmod.one/myaddon/loadout", function(ply)
 end)
 ```
 
-**Good, let it error — you get the trace and fix the cause**
+**Good, let it error so you get the trace and fix the cause**
 
 ```lua
 hook.Add("PlayerSpawn", "gmod.one/myaddon/loadout", function(ply)
@@ -1803,7 +1803,7 @@ end)
 ```
 
 ### Use `pcall` where completion must be guaranteed
-  The real use case is a function that must reach its end regardless of one failing step: a loop where one bad record must not abort the remaining ones, or a risky operation followed by mandatory cleanup. The other legitimate cases are narrow and specific — parsing untrusted input (`util.JSONToTable` on player-supplied data), calling callbacks you don't own, and touching a third-party addon's API that may not be installed.
+  The real use case is a function that must reach its end regardless of one failing step: a loop where one bad record must not abort the remaining ones, or a risky operation followed by mandatory cleanup. The other legitimate cases are narrow and specific: parsing untrusted input (`util.JSONToTable` on player-supplied data), calling callbacks you don't own, and touching a third-party addon's API that may not be installed.
 
 **Good, one bad record must not abort the whole save**
 
@@ -1818,13 +1818,13 @@ end
 ```
 
 ### Never swallow what you catch
-  A `pcall` with an empty handler is worse than no `pcall` at all. Report the error with `ErrorNoHalt` (message only) or `ErrorNoHaltWithStack` (message plus a stack trace) — neither breaks out of the current call stack. If all you need is a success flag, `ProtectedCall(func, ...)` is the better tool: it runs the function like `pcall`, but the error is still printed and still goes through the normal error handler (`GM:OnLuaError`), so nothing is hidden.
+  A `pcall` with an empty handler is worse than no `pcall` at all. Report the error with `ErrorNoHalt` (message only) or `ErrorNoHaltWithStack` (message plus a stack trace). Neither breaks out of the current call stack. If all you need is a success flag, `ProtectedCall(func, ...)` is the better tool: it runs the function like `pcall`, but the error is still printed and still goes through the normal error handler (`GM:OnLuaError`), so nothing is hidden.
 
 <br>
 
 ## Scale UI, don't hardcode sizes
 
-### Static widths and heights break on other resolutions. Size major elements relative to `ScrW()`/`ScrH()` — cache these at file scope and refresh them in `GM:OnScreenSizeChanged` (re-create fonts and materials there too)
+### Static widths and heights break on other resolutions. Size major elements relative to `ScrW()`/`ScrH()`. Cache these at file scope and refresh them in `GM:OnScreenSizeChanged` (re-create fonts and materials there too)
 
 **Good**
 
@@ -1846,7 +1846,7 @@ PLAYER_PANEL:SetSize(480, 300)
 
 ## Credit borrowed code
 
-### If you integrate someone else's code or assets, credit the author in a comment at the top of the file and make sure you have permission for commercial use — GmodStore requires it, and it protects you from takedowns
+### If you integrate someone else's code or assets, credit the author in a comment at the top of the file and make sure you have permission for commercial use. GmodStore requires it, and it protects you from takedowns
 
 **Good**
 
